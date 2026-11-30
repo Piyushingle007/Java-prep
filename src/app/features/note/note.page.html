@@ -1,0 +1,387 @@
+<div class="read-progress-track no-print" aria-hidden="true">
+  <div class="read-progress-bar" [style.transform]="'scaleX(' + scrollRatio() + ')'"></div>
+</div>
+
+@if (loading()) {
+  <div class="note-layout" aria-busy="true" aria-label="Loading guide">
+    <div class="note-main">
+      <div class="skeleton-line note-skel-short"></div>
+      <div class="skeleton-line note-skel-title"></div>
+      <div class="skeleton-block"></div>
+      <div class="skeleton-line"></div>
+      <div class="skeleton-line"></div>
+    </div>
+  </div>
+} @else if (error()) {
+  <div class="surface-card state-panel" role="alert">
+    <app-icon name="alert" [size]="24" />
+    <h2>Unable to load this guide</h2>
+    <p>{{ error() }}</p>
+    <div class="state-panel__actions">
+      <button type="button" class="btn btn--primary" (click)="retryLoad()">Try again</button>
+      <a class="btn" routerLink="/">Back to dashboard</a>
+    </div>
+  </div>
+} @else if (note(); as n) {
+  <div class="note-layout">
+    <article #proseRoot class="note-main">
+      <header class="note-header">
+        <div class="note-header__top">
+          <a class="note-module-link" [routerLink]="['/modules', n.meta.moduleSlug]">
+            <app-icon name="chevron-left" [size]="15" />
+            <span>Module {{ n.meta.moduleNumber }}: {{ n.meta.moduleTitle }}</span>
+          </a>
+          @if (resumePromptPct() > 0) {
+            <button type="button" class="btn btn--quiet note-resume-btn" (click)="resumeReading()">
+              <span>Resume at {{ resumePromptPct() }}%</span>
+            </button>
+          }
+        </div>
+
+        <h1 class="note-title">{{ n.meta.numberLabel }}. {{ n.meta.title }}</h1>
+        <p class="note-topic">{{ n.meta.topic }}</p>
+
+        <div class="note-meta-row">
+          <span class="chip chip--accent">{{ n.meta.difficultyTier }}</span>
+          <span class="chip">
+            <app-icon name="clock" [size]="13" />
+            <span class="num">{{ n.meta.estimatedLabel }}</span>
+          </span>
+          <span class="chip num">{{ n.meta.wordCount.toLocaleString() }} words</span>
+          @for (tag of n.meta.tags.slice(0, 5); track tag) {
+            <a
+              class="chip note-tag-link"
+              [routerLink]="['/modules', n.meta.moduleSlug]"
+              [queryParams]="{ tag: tag }"
+            >
+              {{ tag }}
+            </a>
+          }
+        </div>
+
+        <div class="note-actions-row no-print">
+          <button
+            type="button"
+            class="btn"
+            [class.btn--primary]="isCompleted()"
+            [attr.aria-pressed]="isCompleted()"
+            (click)="toggleCompleteWithFeedback()"
+          >
+            <app-icon [name]="isCompleted() ? 'check-circle' : 'check'" [size]="16" />
+            <span>{{ isCompleted() ? 'Completed' : 'Mark complete' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-pressed]="isBookmarked()"
+            (click)="store.toggleBookmark(n.meta.slug)"
+          >
+            <app-icon [name]="isBookmarked() ? 'bookmark-filled' : 'bookmark'" [size]="16" />
+            <span>{{ isBookmarked() ? 'Bookmarked' : 'Bookmark' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn btn--quiet"
+            [attr.data-state]="copiedLink() ? 'success' : null"
+            (click)="copyNoteLink()"
+          >
+            <app-icon [name]="copiedLink() ? 'check' : 'link'" [size]="16" />
+            <span>{{ copiedLink() ? 'Copied' : 'Copy link' }}</span>
+          </button>
+
+          <span class="visually-hidden" aria-live="polite">{{ completeStatusMsg() }}</span>
+        </div>
+      </header>
+
+      @if (n.toc.length > 0) {
+        <div class="tablet-toc no-print">
+          <button
+            type="button"
+            class="btn tablet-toc__btn"
+            [attr.aria-expanded]="inlineTocOpen()"
+            (click)="inlineTocOpen.set(!inlineTocOpen())"
+          >
+            <app-icon name="list" [size]="16" />
+            <span>On this page</span>
+            <app-icon [name]="inlineTocOpen() ? 'chevron-down' : 'chevron-right'" [size]="15" />
+          </button>
+          @if (inlineTocOpen()) {
+            <nav class="surface-well tablet-toc__panel" aria-label="On this page">
+              <ul class="toc-list">
+                @for (item of n.toc; track item.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="toc-link"
+                      [class.toc-link--sub]="item.level === 3"
+                      [class.toc-link--active]="activeHeadingId() === item.id"
+                      (click)="scrollToHeading(item.id)"
+                    >
+                      {{ item.text }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            </nav>
+          }
+        </div>
+      }
+
+      @if (n.meta.video; as vid) {
+        <section class="surface-card video-card" aria-label="Video walkthrough">
+          @if (vid.provider === 'youtube' && videoEmbedSrc(); as src) {
+            <div class="video-card__frame">
+              <iframe
+                #videoIframe
+                [src]="src"
+                title="Topic walkthrough video"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              ></iframe>
+            </div>
+          } @else {
+            <video #videoEl class="video-card__player" controls preload="metadata" [src]="vid.url"></video>
+          }
+          @if (vid.chapters.length > 0) {
+            <div class="video-card__chapters">
+              @for (ch of vid.chapters; track ch.seconds) {
+                <button type="button" class="btn btn--quiet" (click)="seekVideo(ch.seconds)">
+                  <app-icon name="play" [size]="13" />
+                  <span class="num">{{ formatSeconds(ch.seconds) }}</span>
+                  <span>{{ ch.label }}</span>
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <div class="note-blocks">
+        @for (block of n.bodyBlocks; track $index) {
+          @switch (block.kind) {
+            @case ('html') {
+              <div class="prose-body" [innerHTML]="block.html | safeHtml"></div>
+            }
+            @case ('callout') {
+              <section
+                [id]="block.id"
+                class="surface-well callout-section"
+                [attr.data-variant]="block.variant"
+              >
+                <h2 class="callout-section__title">{{ block.title }}</h2>
+                <div class="prose-body" [innerHTML]="block.html | safeHtml"></div>
+              </section>
+            }
+            @case ('code') {
+              @defer (on viewport) {
+                <app-code-block
+                  [code]="block.code"
+                  [html]="block.html"
+                  [lang]="block.lang"
+                  [filename]="block.filename"
+                />
+              } @placeholder {
+                <div class="skeleton-block"></div>
+              }
+            }
+            @case ('mermaid') {
+              @defer (on viewport) {
+                <app-mermaid-diagram [id]="block.id" [code]="block.code" [title]="block.title" />
+              } @placeholder {
+                <div class="skeleton-block"></div>
+              }
+            }
+            @case ('mock-round') {
+              <section class="surface-card mock-round-card">
+                <div class="mock-round-card__head">
+                  <h2>Mock Round {{ block.round.roundNumber }}: {{ block.round.title }}</h2>
+                  @if (block.round.rubricScore) {
+                    <span class="chip chip--success">{{ block.round.rubricScore }}</span>
+                  }
+                </div>
+                <div class="mock-round-card__turns">
+                  @for (turn of block.round.exchanges; track $index) {
+                    <div
+                      class="surface-well mock-turn"
+                      [class.mock-turn--candidate]="turn.role === 'Candidate'"
+                    >
+                      <div class="mock-turn__role">{{ turn.role }}</div>
+                      <div class="prose-body" [innerHTML]="turn.html | safeHtml"></div>
+                    </div>
+                  }
+                </div>
+              </section>
+            }
+          }
+        }
+      </div>
+
+      @if (linkedExamples().length > 0) {
+        @defer (on viewport) {
+          <app-example-drawer [examples]="linkedExamples()" />
+        } @placeholder {
+          <div class="skeleton-block"></div>
+        }
+      }
+
+      @if (n.puzzles.length > 0) {
+        @defer (on viewport) {
+          <app-puzzle-bank [puzzles]="n.puzzles" />
+        } @placeholder {
+          <div class="skeleton-block"></div>
+        }
+      }
+
+      @if (n.questions.length > 0) {
+        @defer (on viewport) {
+          <app-qa-bank [questions]="n.questions" />
+        } @placeholder {
+          <div class="skeleton-block"></div>
+        }
+      }
+
+      @if (n.revisionBox; as rev) {
+        <section id="revision-box" class="surface-well revision-box" aria-label="Revision box">
+          <h2>Revision box</h2>
+          @if (rev.asciiSummary) {
+            <pre class="revision-box__ascii"><code>{{ rev.asciiSummary }}</code></pre>
+          }
+          @if (rev.summaryBullets.length > 0) {
+            <ul class="revision-box__bullets">
+              @for (b of rev.summaryBullets; track $index) {
+                <li>{{ b }}</li>
+              }
+            </ul>
+          }
+          @if (rev.checklistItems.length > 0) {
+            <h3>Rapid recall checklist</h3>
+            <ol class="revision-box__checklist">
+              @for (item of rev.checklistItems; track item.id) {
+                <li>
+                  <strong>{{ item.title }}</strong>:
+                  <span [innerHTML]="item.detailHtml | safeHtml"></span>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      }
+
+      @if (n.relatedLinks.length > 0) {
+        <section class="related-section" aria-label="Prerequisites and related guides">
+          <h2>Prerequisites and related guides</h2>
+          <div class="related-grid">
+            @for (rel of n.relatedLinks; track rel.route + $index) {
+              <a class="surface-card related-card" [routerLink]="rel.route">
+                <div class="related-card__title">{{ rel.title }}</div>
+                @if (rel.description) {
+                  <p class="related-card__desc">{{ rel.description }}</p>
+                }
+              </a>
+            }
+          </div>
+        </section>
+      }
+
+      <footer class="note-footer no-print">
+        <div class="note-footer__cta">
+          <button
+            type="button"
+            class="btn btn--primary"
+            [attr.data-state]="isCompleted() ? 'success' : null"
+            (click)="markCompleteAndContinue()"
+          >
+            <app-icon name="check-circle" [size]="17" />
+            <span>{{ nextNote() ? 'Mark complete and continue' : 'Mark guide complete' }}</span>
+          </button>
+          @if (completeStatusMsg()) {
+            <span class="note-footer__status" aria-live="polite">{{ completeStatusMsg() }}</span>
+          }
+        </div>
+
+        <nav class="note-pager" aria-label="Previous and next guide">
+          @if (prevNote(); as prev) {
+            <a class="surface-card pager-card" [routerLink]="['/notes', prev.slug]">
+              <span class="pager-card__dir">
+                <app-icon name="chevron-left" [size]="15" />
+                <span>Previous</span>
+              </span>
+              <span class="pager-card__title">{{ prev.numberLabel }}. {{ prev.title }}</span>
+            </a>
+          }
+          @if (nextNote(); as nxt) {
+            <a class="surface-card pager-card pager-card--next" [routerLink]="['/notes', nxt.slug]">
+              <span class="pager-card__dir">
+                <span>Next</span>
+                <app-icon name="chevron-right" [size]="15" />
+              </span>
+              <span class="pager-card__title">{{ nxt.numberLabel }}. {{ nxt.title }}</span>
+            </a>
+          }
+        </nav>
+      </footer>
+    </article>
+
+    @if (n.toc.length > 0) {
+      <aside class="note-toc no-print" aria-label="On this page">
+        <div class="note-toc__inner">
+          <div class="note-toc__heading">On this page</div>
+          <ul class="toc-list">
+            @for (item of n.toc; track item.id) {
+              <li>
+                <button
+                  type="button"
+                  class="toc-link"
+                  [class.toc-link--sub]="item.level === 3"
+                  [class.toc-link--active]="activeHeadingId() === item.id"
+                  (click)="scrollToHeading(item.id)"
+                >
+                  {{ item.text }}
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      </aside>
+    }
+  </div>
+
+  @if (n.toc.length > 0) {
+    <button
+      type="button"
+      class="btn btn--primary mobile-toc-fab no-print"
+      aria-label="Open section contents"
+      (click)="openMobileToc()"
+    >
+      <app-icon name="list" [size]="17" />
+      <span>Contents</span>
+    </button>
+
+    <dialog #tocSheet class="toc-sheet" aria-label="On this page">
+      <div class="toc-sheet__head">
+        <h2>On this page</h2>
+        <button type="button" class="btn btn--quiet" aria-label="Close contents" (click)="closeMobileToc()">
+          <app-icon name="close" [size]="18" />
+        </button>
+      </div>
+      <ul class="toc-list">
+        @for (item of n.toc; track item.id) {
+          <li>
+            <button
+              type="button"
+              class="toc-link"
+              [class.toc-link--sub]="item.level === 3"
+              [class.toc-link--active]="activeHeadingId() === item.id"
+              (click)="scrollToHeading(item.id)"
+            >
+              {{ item.text }}
+            </button>
+          </li>
+        }
+      </ul>
+    </dialog>
+  }
+}

@@ -32,6 +32,17 @@
             "styles": [
               "node_modules/katex/dist/katex.min.css",
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "@braintree/sanitize-url",
+              "cytoscape-cose-bilkent",
+              "cytoscape-fcose",
+              "dayjs",
+              "dayjs/plugin/advancedFormat.js",
+              "dayjs/plugin/customParseFormat.js",
+              "dayjs/plugin/duration.js",
+              "dayjs/plugin/isoWeek.js",
+              "elkjs/lib/elk.bundled.js"
             ]
           },
           "configurations": {
