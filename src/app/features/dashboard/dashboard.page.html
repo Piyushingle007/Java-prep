@@ -1,0 +1,331 @@
+@if (content.manifestLoading()) {
+  <div class="dash-wrap" aria-busy="true" aria-label="Loading dashboard">
+    <div class="skeleton-line dash-skel-sub"></div>
+    <div class="skeleton-line dash-skel-title"></div>
+    <div class="dash-top-grid">
+      <div class="skeleton-block"></div>
+      <div class="skeleton-block"></div>
+    </div>
+    <div class="dash-module-grid">
+      @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
+        <div class="skeleton-block"></div>
+      }
+    </div>
+  </div>
+} @else if (content.manifestError(); as err) {
+  <div class="surface-card state-panel" role="alert">
+    <app-icon name="alert" [size]="24" />
+    <h2>Unable to load study library</h2>
+    <p>{{ err }}</p>
+    <div class="state-panel__actions">
+      <button type="button" class="btn btn--primary" (click)="content.retryManifest()">
+        Try again
+      </button>
+    </div>
+  </div>
+} @else if (content.manifest(); as m) {
+  <div class="dash-wrap">
+    <header class="dash-header">
+      <div>
+        <h1 class="dash-title">{{ greeting }}</h1>
+        <p class="dash-subtitle">
+          {{ todayLabel }} —
+          @if (store.completedCount() === 0) {
+            Start from JVM foundations or jump directly into Senior &amp; Staff drills.
+          } @else {
+            Continue building mastery across JVM internals, concurrency, and architecture.
+          }
+        </p>
+      </div>
+
+      <div class="dash-quick-actions">
+        <a class="btn" routerLink="/interview" [queryParams]="{ shuffle: '1' }">
+          <app-icon name="cards" [size]="16" />
+          <span>Random flashcard</span>
+        </a>
+        <a class="btn" routerLink="/quiz" [queryParams]="{ count: '10' }">
+          <app-icon name="quiz" [size]="16" />
+          <span>10-question quiz</span>
+        </a>
+        <a class="btn" routerLink="/revision">
+          <app-icon name="revision" [size]="16" />
+          <span>Cheat sheet</span>
+        </a>
+      </div>
+    </header>
+
+    <section class="dash-top-grid" aria-label="Active study session and mastery overview">
+      @if (resumeTarget(); as target) {
+        <div class="surface-card dash-hero">
+          <div class="dash-hero__meta">
+            <span class="chip chip--accent">
+              {{ target.isNew ? 'Recommended next guide' : 'Continue where you left off' }}
+            </span>
+            <span class="chip num">Module {{ target.note.moduleNumber }}</span>
+            <span class="chip">{{ target.note.difficultyTier }}</span>
+          </div>
+
+          <h2 class="dash-hero__title">
+            {{ target.note.numberLabel }}. {{ target.note.title }}
+          </h2>
+          <p class="dash-hero__topic">{{ target.note.topic }}</p>
+
+          @if (!target.isNew && target.pct > 0) {
+            <div class="dash-hero__progress">
+              <div class="dash-hero__progress-label num">Saved position: {{ target.pct }}%</div>
+              <div class="meter-track" aria-hidden="true">
+                <div
+                  class="meter-fill"
+                  [style.transform]="'scaleX(' + target.pct / 100 + ')'"
+                ></div>
+              </div>
+            </div>
+          }
+
+          <div class="dash-hero__actions">
+            <a class="btn btn--primary" [routerLink]="['/notes', target.note.slug]">
+              <app-icon name="book" [size]="16" />
+              <span>{{ target.isNew ? 'Start guide' : 'Resume reading' }}</span>
+            </a>
+            <a class="btn" routerLink="/study-plan">
+              <app-icon name="plan" [size]="16" />
+              <span>Study plan</span>
+            </a>
+          </div>
+        </div>
+      }
+
+      <div class="surface-card dash-mastery">
+        <div class="dash-mastery__ring-row">
+          <svg
+            class="mastery-ring"
+            width="96"
+            height="96"
+            viewBox="0 0 96 96"
+            role="img"
+            [attr.aria-label]="
+              store.completedCount() + ' of ' + m.stats.totalGuides + ' topic guides completed'
+            "
+          >
+            <circle class="mastery-ring__track" cx="48" cy="48" r="40" />
+            <circle
+              class="mastery-ring__fill"
+              cx="48"
+              cy="48"
+              r="40"
+              [attr.stroke-dashoffset]="ringDashOffset()"
+            />
+          </svg>
+
+          <div class="dash-mastery__numbers">
+            <div class="dash-mastery__big num">
+              {{ animatedCompletedCount() }} / {{ m.stats.totalGuides }}
+            </div>
+            <div class="dash-mastery__label">
+              Guides completed ({{ overallPct() }}%)
+            </div>
+            <div class="dash-mastery__sub num">
+              {{ checklistDoneCount() }} / {{ m.stats.totalChecklistItems }} syllabus concepts checked
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-mastery__stats">
+          <div class="stat-pill">
+            <span class="stat-pill__val num">{{ m.stats.totalQuestions + m.stats.totalRapidFire }}</span>
+            <span class="stat-pill__lbl">Interview Q&amp;As</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-pill__val num">{{ m.stats.totalExamples }}</span>
+            <span class="stat-pill__lbl">Java examples</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-pill__val num">{{ store.starredQuestions().length }}</span>
+            <span class="stat-pill__lbl">Starred prompts</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="surface-card dash-heatmap-card" aria-label="Study streak and 12-week activity heatmap">
+      <div class="dash-heatmap-card__head">
+        <div>
+          <h2>Consistency and study activity</h2>
+          <p class="dash-heatmap-readout" aria-live="polite">{{ activeHeatReadout() }}</p>
+        </div>
+        <div class="streak-metrics">
+          <div class="streak-box">
+            <app-icon name="flame" [size]="18" />
+            <span class="num streak-box__num">{{ store.streaks().current }} days</span>
+            <span class="streak-box__lbl">Current streak</span>
+          </div>
+          <div class="streak-box">
+            <span class="num streak-box__num">{{ store.streaks().longest }} days</span>
+            <span class="streak-box__lbl">Longest streak</span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="heatmap-grid"
+        role="group"
+        [attr.aria-label]="
+          '12-week daily study heatmap showing ' + total84DayActions() + ' total actions'
+        "
+      >
+        @for (week of heatmapWeeks(); track week.weekIndex) {
+          <div class="heatmap-col">
+            @for (cell of week.cells; track cell.date) {
+              <button
+                type="button"
+                class="heat-cell"
+                [attr.data-level]="cell.level"
+                [attr.aria-label]="cell.label + ': ' + cell.count + ' study actions'"
+                [attr.title]="cell.label + ': ' + cell.count + ' actions'"
+                (mouseenter)="selectedHeatCell.set(cell)"
+                (focus)="selectedHeatCell.set(cell)"
+              ></button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="heatmap-footer">
+        <span>12 weeks ago</span>
+        <div class="heatmap-legend" aria-hidden="true">
+          <span>Less</span>
+          <span class="heat-swatch" data-level="0"></span>
+          <span class="heat-swatch" data-level="1"></span>
+          <span class="heat-swatch" data-level="2"></span>
+          <span class="heat-swatch" data-level="3"></span>
+          <span class="heat-swatch" data-level="4"></span>
+          <span>More</span>
+        </div>
+        <span>Today</span>
+      </div>
+
+      <table class="visually-hidden" aria-label="Weekly study action totals">
+        <thead>
+          <tr>
+            <th>Week starting</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (week of heatmapWeeks(); track week.weekIndex) {
+            <tr>
+              <td>{{ week.label }}</td>
+              <td>{{ sumWeekActions(week.cells) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="dash-section" aria-label="Curriculum module progress">
+      <div class="dash-section__head">
+        <h2>Curriculum modules</h2>
+        <a class="btn btn--quiet" routerLink="/study-plan">
+          <span>View roadmap</span>
+          <app-icon name="chevron-right" [size]="15" />
+        </a>
+      </div>
+
+      <div class="dash-module-grid">
+        @for (mod of m.modules; track mod.slug) {
+          @let done = moduleDoneCount(mod);
+          <a class="surface-card mod-tile" [routerLink]="['/modules', mod.slug]">
+            <div class="mod-tile__top">
+              <span class="chip chip--accent num">{{ mod.number }}</span>
+              <span class="num mod-tile__count">{{ done }} / {{ mod.noteCount }}</span>
+            </div>
+            <h3 class="mod-tile__title">{{ mod.shortTitle }}</h3>
+            <p class="mod-tile__meta num">
+              <span>{{ mod.noteCount }} guides</span>
+              <span>{{ mod.totalQuestions }} Q&amp;As</span>
+            </p>
+            <div class="meter-track" aria-hidden="true">
+              <div
+                class="meter-fill"
+                [style.transform]="'scaleX(' + moduleProgressRatio(mod) + ')'"
+              ></div>
+            </div>
+          </a>
+        }
+      </div>
+    </section>
+
+    <section class="dash-focus-grid" aria-label="Weak areas and spaced repetition">
+      <div class="surface-card dash-panel">
+        <div class="dash-panel__head">
+          <h2>Weakest modules</h2>
+          <a class="btn btn--quiet" routerLink="/interview">Open drill</a>
+        </div>
+
+        @if (weakestModules().length === 0) {
+          <p class="dash-panel__empty">
+            No weak spots flagged yet. Rate flashcards in Interview mode to surface modules needing
+            review.
+          </p>
+          <div>
+            <a class="btn" routerLink="/interview">Start flashcard session</a>
+          </div>
+        } @else {
+          <ul class="dash-focus-list">
+            @for (stat of weakestModules(); track stat.module.slug) {
+              <li class="dash-focus-item">
+                <div>
+                  <div class="dash-focus-item__title">
+                    Module {{ stat.module.number }}: {{ stat.module.shortTitle }}
+                  </div>
+                  <div class="dash-focus-item__sub num">
+                    {{ stat.missedCount }} missed, {{ stat.unsureCount }} unsure
+                  </div>
+                </div>
+                <a
+                  class="btn btn--primary"
+                  routerLink="/interview"
+                  [queryParams]="{ modules: stat.module.slug }"
+                >
+                  Practise
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="surface-card dash-panel">
+        <div class="dash-panel__head">
+          <h2>Due for revision</h2>
+          <a class="btn btn--quiet" routerLink="/revision">Revision sheet</a>
+        </div>
+
+        @if (dueNotes().length === 0) {
+          <p class="dash-panel__empty">
+            Completed guides older than 7 days appear here automatically for spaced repetition.
+          </p>
+          <div>
+            <a class="btn" routerLink="/notes/01-jvm-architecture-and-execution">Open Module 01</a>
+          </div>
+        } @else {
+          <ul class="dash-focus-list">
+            @for (note of dueNotes(); track note.slug) {
+              <li class="dash-focus-item">
+                <div>
+                  <div class="dash-focus-item__title">
+                    {{ note.numberLabel }}. {{ note.title }}
+                  </div>
+                  <div class="dash-focus-item__sub num">
+                    Completed {{ daysSinceCompleted(note.slug) }} days ago
+                  </div>
+                </div>
+                <a class="btn" [routerLink]="['/notes', note.slug]">Review</a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+  </div>
+}

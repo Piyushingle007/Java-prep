@@ -1,0 +1,282 @@
+<div class="plan-wrap">
+  <header class="plan-header">
+    <div>
+      <h1>Study plan and coverage tracker</h1>
+      <p class="plan-subtitle">
+        Choose a 60-day, 30-day, or 14-day preparation track and verify mastery across 780 Java
+        interview concepts.
+      </p>
+    </div>
+
+    <div class="plan-tabs" role="tablist" aria-label="Study plan views">
+      <button
+        type="button"
+        role="tab"
+        class="btn"
+        [class.btn--primary]="activeTab() === 'tracks'"
+        [attr.aria-selected]="activeTab() === 'tracks'"
+        (click)="setTab('tracks')"
+      >
+        Study tracks
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="btn"
+        [class.btn--primary]="activeTab() === 'rounds'"
+        [attr.aria-selected]="activeTab() === 'rounds'"
+        (click)="setTab('rounds')"
+      >
+        Interview rounds
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="btn"
+        [class.btn--primary]="activeTab() === 'checklist'"
+        [attr.aria-selected]="activeTab() === 'checklist'"
+        (click)="setTab('checklist')"
+      >
+        Concept checklist ({{ totalChecklistCount() }})
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="plan-skel" aria-busy="true" aria-label="Loading study plan">
+      <div class="skeleton-block"></div>
+      <div class="skeleton-block"></div>
+      <div class="skeleton-block"></div>
+    </div>
+  } @else if (error(); as err) {
+    <div class="surface-card state-panel" role="alert">
+      <app-icon name="alert" [size]="24" />
+      <h2>Unable to load study plan</h2>
+      <p>{{ err }}</p>
+      <div class="state-panel__actions">
+        <button type="button" class="btn btn--primary" (click)="loadBundle()">Try again</button>
+      </div>
+    </div>
+  } @else if (bundle(); as b) {
+    @if (activeTab() === 'tracks') {
+      <section class="surface-card plan-summary-card" aria-label="Study tracks switcher">
+        <div class="track-selector">
+          @for (track of b.tracks; track track.id) {
+            <button
+              type="button"
+              class="btn"
+              [class.btn--primary]="activeTrack()?.id === track.id"
+              [attr.aria-pressed]="activeTrack()?.id === track.id"
+              (click)="setTrack(track.id)"
+            >
+              {{ track.name }}
+            </button>
+          }
+        </div>
+
+        @if (activeTrack(); as t) {
+          <div class="track-progress">
+            <div class="track-progress__head">
+              <div>
+                <h2>{{ t.name }}</h2>
+                <p class="track-subtitle">{{ t.subtitle }}</p>
+              </div>
+              <span class="num track-count">
+                {{ trackDoneCount() }} of {{ t.days.length }} days completed
+              </span>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div class="meter-fill" [style.transform]="'scaleX(' + trackRatio() + ')'"></div>
+            </div>
+          </div>
+        }
+      </section>
+
+      @for (group of trackDayGroups(); track group.groupTitle) {
+        <section class="track-group">
+          <h3 class="track-group__title">{{ group.groupTitle }}</h3>
+          <div class="track-day-list">
+            @for (day of group.days; track day.id) {
+              @let checked = !!store.studyPlanCompleted()[day.id];
+              @let isNext = nextRecommendedDayId() === day.id;
+              <article
+                class="surface-card day-card"
+                [class.day-card--done]="checked"
+                [class.day-card--next]="isNext"
+              >
+                <div class="day-card__top">
+                  <label class="day-check-label">
+                    <input
+                      type="checkbox"
+                      class="day-checkbox"
+                      [checked]="checked"
+                      (change)="store.toggleStudyPlanStep(day.id)"
+                    />
+                    <span class="day-label num">{{ day.label }}</span>
+                    <span class="day-title">{{ day.title }}</span>
+                  </label>
+                  @if (isNext) {
+                    <span class="chip chip--accent">Next up</span>
+                  } @else if (checked) {
+                    <span class="chip chip--success">Done</span>
+                  }
+                </div>
+
+                @if (day.summary) {
+                  <p class="day-summary">{{ day.summary }}</p>
+                }
+
+                @if (day.guideSlugs.length > 0) {
+                  <div class="day-guides">
+                    @for (slug of day.guideSlugs; track slug) {
+                      <a
+                        class="chip day-guide-link"
+                        [class.chip--success]="store.isCompleted(slug)"
+                        [routerLink]="['/notes', slug]"
+                      >
+                        @if (store.isCompleted(slug)) {
+                          <app-icon name="check" [size]="12" />
+                        }
+                        <span>{{ guideLabel(slug) }}</span>
+                      </a>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+    } @else if (activeTab() === 'rounds') {
+      <section class="surface-card rounds-card" aria-label="Interview round mapping">
+        <h2>Interview round preparation mapping</h2>
+        <div class="table-scroll">
+          <table class="rounds-table">
+            <thead>
+              <tr>
+                <th>Round</th>
+                <th>Interview focus</th>
+                <th>Target guides</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of b.interviewRounds; track row.round) {
+                <tr>
+                  <td class="rounds-table__round">{{ row.round }}</td>
+                  <td>{{ row.objective }}</td>
+                  <td>
+                    <div class="round-guide-links">
+                      @for (g of row.guides; track g.slug) {
+                        <a class="chip round-guide-link" [routerLink]="['/notes', g.slug]">
+                          {{ g.label }}
+                        </a>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      @if (b.dependencyAscii) {
+        <section class="surface-card rounds-card" aria-label="Module dependency map">
+          <h2>Topic prerequisite map</h2>
+          <pre class="dependency-ascii"><code>{{ b.dependencyAscii }}</code></pre>
+        </section>
+      }
+
+      @if (b.foundationPaths.length > 0) {
+        <section class="surface-card rounds-card" aria-label="Foundation paths">
+          <h2>Core foundation milestones</h2>
+          <ul class="foundation-list">
+            @for (fp of b.foundationPaths; track fp.title) {
+              <li>
+                <strong>{{ fp.title }}</strong> — {{ fp.summary }}
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    } @else {
+      <section class="surface-card checklist-toolbar" aria-label="Syllabus checklist filter">
+        <div class="checklist-toolbar__head">
+          <div>
+            <h2>Concept coverage checklist</h2>
+            <p class="num checklist-count">
+              {{ checkedChecklistCount() }} of {{ totalChecklistCount() }} concepts verified
+            </p>
+          </div>
+          <div class="checklist-filters">
+            <input
+              type="search"
+              class="field-input"
+              placeholder="Filter concepts or guides..."
+              aria-label="Filter syllabus concepts"
+              [value]="checklistQuery()"
+              (input)="onChecklistQueryInput($event)"
+            />
+            <button
+              type="button"
+              class="btn"
+              [class.btn--primary]="uncheckedOnly()"
+              [attr.aria-pressed]="uncheckedOnly()"
+              (click)="uncheckedOnly.set(!uncheckedOnly())"
+            >
+              Unchecked only
+            </button>
+          </div>
+        </div>
+        <div class="meter-track" aria-hidden="true">
+          <div class="meter-fill" [style.transform]="'scaleX(' + checklistRatio() + ')'"></div>
+        </div>
+      </section>
+
+      @if (filteredChecklistGuides().length === 0) {
+        <div class="surface-well state-panel">
+          <app-icon name="search" [size]="24" />
+          <h3>No matching concepts</h3>
+          <p>Clear your filter or uncheck "Unchecked only" to see all checklist items.</p>
+          <div class="state-panel__actions">
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="checklistQuery.set(''); uncheckedOnly.set(false)"
+            >
+              Show all concepts
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="checklist-guides">
+          @for (group of filteredChecklistGuides(); track group.guideSlug) {
+            <article class="surface-card checklist-card">
+              <div class="checklist-card__head">
+                <a class="checklist-card__title" [routerLink]="['/notes', group.guideSlug]">
+                  {{ group.guideTitle }}
+                </a>
+                <span class="chip num">Module {{ group.moduleNumber }}</span>
+              </div>
+              <ul class="checklist-items">
+                @for (item of group.items; track item.id) {
+                  <li>
+                    <label class="checklist-item-label">
+                      <input
+                        type="checkbox"
+                        class="day-checkbox"
+                        [checked]="!!store.checklistCompleted()[item.id]"
+                        (change)="store.toggleChecklistItem(item.id)"
+                      />
+                      <span>{{ item.text }}</span>
+                    </label>
+                  </li>
+                }
+              </ul>
+            </article>
+          }
+        </div>
+      }
+    }
+  }
+</div>

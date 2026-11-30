@@ -1,0 +1,198 @@
+.plan-wrap {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.plan-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.plan-subtitle {
+  margin-top: var(--space-2xs);
+  color: var(--color-muted);
+  max-width: 65ch;
+}
+
+.plan-tabs,
+.track-selector,
+.checklist-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.plan-skel {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.plan-summary-card,
+.rounds-card,
+.checklist-toolbar {
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.track-progress {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.track-progress__head,
+.checklist-toolbar__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.track-subtitle,
+.track-count,
+.checklist-count {
+  margin-top: var(--space-3xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.track-group {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.track-group__title {
+  font-size: var(--text-title);
+}
+
+.track-day-list,
+.checklist-guides {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.day-card,
+.checklist-card {
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.day-card--done {
+  border-color: var(--color-success);
+}
+
+.day-card--next {
+  border-color: var(--color-accent);
+}
+
+.day-card__top,
+.checklist-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.day-check-label,
+.checklist-item-label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  cursor: pointer;
+}
+
+.day-checkbox {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.day-label {
+  font-weight: 700;
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.day-title,
+.checklist-card__title {
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.day-summary {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+
+.day-guides,
+.round-guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.day-guide-link,
+.round-guide-link {
+  text-decoration: none;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.rounds-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.rounds-table th,
+.rounds-table td {
+  text-align: left;
+  padding: var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  vertical-align: top;
+}
+
+.rounds-table th {
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+
+.rounds-table__round {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dependency-ascii {
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-code-bg);
+  color: var(--color-ink);
+  font-family: var(--font-outlier);
+  font-size: 0.8125rem;
+  overflow-x: auto;
+}
+
+.foundation-list,
+.checklist-items {
+  margin: 0;
+  padding-left: var(--space-lg);
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.checklist-items {
+  list-style: none;
+  padding-left: 0;
+}
