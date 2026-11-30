@@ -239,5 +239,7 @@
 </nav>
 
 @if (shell.searchOpen()) {
-  <app-search-palette (closed)="shell.closeSearch()" />
+  @defer (when shell.searchOpen()) {
+    <app-search-palette (closed)="shell.closeSearch()" />
+  }
 }

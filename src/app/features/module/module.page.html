@@ -1,0 +1,231 @@
+@if (content.manifestLoading()) {
+  <div class="module-wrap" aria-busy="true" aria-label="Loading module catalog">
+    <div class="skeleton-line module-skel-short"></div>
+    <div class="skeleton-line module-skel-title"></div>
+    <div class="module-grid">
+      @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+        <div class="skeleton-block"></div>
+      }
+    </div>
+  </div>
+} @else if (content.manifestError(); as err) {
+  <div class="surface-card state-panel" role="alert">
+    <app-icon name="alert" [size]="24" />
+    <h2>Unable to load module catalog</h2>
+    <p>{{ err }}</p>
+    <div class="state-panel__actions">
+      <button type="button" class="btn btn--primary" (click)="content.retryManifest()">
+        Try again
+      </button>
+      <a class="btn" routerLink="/">Back to dashboard</a>
+    </div>
+  </div>
+} @else if (!currentModule()) {
+  <div class="surface-card state-panel">
+    <app-icon name="book" [size]="24" />
+    <h2>Module not found</h2>
+    <p>No curriculum module matches "{{ moduleSlug() }}".</p>
+    <div class="state-panel__actions">
+      <a class="btn btn--primary" routerLink="/">Back to dashboard</a>
+      <a class="btn" routerLink="/modules/01-jvm-internals">Open Module 01</a>
+    </div>
+  </div>
+} @else if (currentModule(); as mod) {
+  <div class="module-wrap">
+    <header class="surface-card module-hero">
+      <div class="module-hero__top">
+        <div class="module-hero__intro">
+          <div class="module-hero__heading-row">
+            <span class="chip chip--accent num">Module {{ mod.number }}</span>
+            <span class="chip num">{{ mod.noteCount }} guides</span>
+            <span class="chip num">{{ formatHoursOrMinutes(mod.estimatedMinutes) }}</span>
+            <span class="chip num">{{ mod.totalQuestions }} Q&amp;A prompts</span>
+          </div>
+          <h1 class="module-hero__title">{{ mod.title }}</h1>
+          <p class="module-hero__desc">{{ mod.description }}</p>
+        </div>
+
+        <div class="module-hero__actions">
+          <a
+            class="btn btn--primary"
+            routerLink="/interview"
+            [queryParams]="{ modules: mod.slug }"
+          >
+            <app-icon name="cards" [size]="16" />
+            <span>Practise flashcards</span>
+          </a>
+          <a class="btn" routerLink="/quiz" [queryParams]="{ modules: mod.slug }">
+            <app-icon name="quiz" [size]="16" />
+            <span>Module quiz</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="module-hero__progress">
+        <div class="module-hero__progress-head">
+          <span class="module-progress-label">Module completion</span>
+          <span class="num module-progress-count">
+            {{ completedInModule() }} of {{ mod.noteCount }} guides completed
+          </span>
+        </div>
+        <div class="meter-track" aria-hidden="true">
+          <div
+            class="meter-fill"
+            [style.transform]="'scaleX(' + moduleProgressRatio() + ')'"
+          ></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="filter-bar" aria-label="Filter and sort module guides">
+      <div class="filter-controls">
+        <label class="filter-field">
+          <span class="filter-field__label">Difficulty</span>
+          <select
+            class="field-select"
+            [value]="difficultyFilter()"
+            (change)="onDifficultyChange($event)"
+          >
+            @for (tier of difficulties; track tier) {
+              <option [value]="tier">
+                {{ tier === 'all' ? 'All difficulties' : tier }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label class="filter-field">
+          <span class="filter-field__label">Topic tag</span>
+          <select class="field-select" [value]="tagFilter()" (change)="onTagChange($event)">
+            <option value="all">All tags</option>
+            @for (tag of availableTags(); track tag) {
+              <option [value]="tag">{{ tag }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="filter-field">
+          <span class="filter-field__label">Status</span>
+          <select class="field-select" [value]="statusFilter()" (change)="onStatusChange($event)">
+            <option value="all">All guides</option>
+            <option value="not-started">Not started</option>
+            <option value="done">Completed</option>
+            <option value="bookmarked">Bookmarked</option>
+          </select>
+        </label>
+
+        <label class="filter-field">
+          <span class="filter-field__label">Sort by</span>
+          <select class="field-select" [value]="sortOption()" (change)="onSortChange($event)">
+            <option value="order">Guide order</option>
+            <option value="difficulty">Difficulty tier</option>
+            <option value="read-time">Shortest read time</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="filter-summary">
+        <span class="num filter-summary__count">
+          Showing {{ filteredNotes().length }} of {{ mod.noteCount }} guides
+        </span>
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn btn--quiet" (click)="resetFilters()">
+            <app-icon name="reset" [size]="15" />
+            <span>Reset filters</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (filteredNotes().length === 0) {
+      <div class="surface-well state-panel">
+        <app-icon name="search" [size]="24" />
+        <h2>No matching guides</h2>
+        <p>No guides in Module {{ mod.number }} match your current filter selection.</p>
+        <div class="state-panel__actions">
+          <button type="button" class="btn btn--primary" (click)="resetFilters()">
+            Clear filters
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="module-grid">
+        @for (note of filteredNotes(); track note.slug) {
+          @let done = store.isCompleted(note.slug);
+          @let saved = store.bookmarkedSet().has(note.slug);
+
+          <article class="surface-card guide-card" [class.guide-card--done]="done">
+            <div class="guide-card__top">
+              <span class="chip num">{{ note.numberLabel }}</span>
+              <div class="guide-card__badges">
+                <span class="chip chip--accent">{{ note.difficultyTier }}</span>
+                @if (done) {
+                  <span class="chip chip--success">
+                    <app-icon name="check-circle" [size]="13" />
+                    <span>Completed</span>
+                  </span>
+                }
+              </div>
+            </div>
+
+            <a class="guide-card__link" [routerLink]="['/notes', note.slug]">
+              <h2 class="guide-card__title">{{ note.title }}</h2>
+              <p class="guide-card__topic">{{ note.topic }}</p>
+            </a>
+
+            @if (note.javaVersions.length > 0 || note.tags.length > 0) {
+              <div class="guide-card__tags">
+                @for (tag of note.tags.slice(0, 3); track tag) {
+                  <button
+                    type="button"
+                    class="chip guide-tag-btn"
+                    [attr.aria-label]="'Filter module by ' + tag"
+                    (click)="updateQueryParam('tag', tag)"
+                  >
+                    {{ tag }}
+                  </button>
+                }
+              </div>
+            }
+
+            <div class="guide-card__footer">
+              <div class="guide-card__stats">
+                <span class="stat-item num">
+                  <app-icon name="clock" [size]="13" />
+                  <span>{{ note.estimatedLabel }}</span>
+                </span>
+                @if (note.questionCount > 0) {
+                  <span class="stat-item num">{{ note.questionCount }} Q&amp;A</span>
+                }
+                @if (note.exampleIds.length > 0) {
+                  <span class="stat-item num">{{ note.exampleIds.length }} examples</span>
+                }
+              </div>
+
+              <div class="guide-card__actions">
+                <button
+                  type="button"
+                  class="btn btn--quiet guide-icon-btn"
+                  [attr.aria-pressed]="saved"
+                  [attr.aria-label]="(saved ? 'Remove bookmark for ' : 'Bookmark ') + note.title"
+                  (click)="store.toggleBookmark(note.slug)"
+                >
+                  <app-icon [name]="saved ? 'bookmark-filled' : 'bookmark'" [size]="16" />
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--quiet guide-icon-btn"
+                  [attr.aria-pressed]="done"
+                  [attr.aria-label]="(done ? 'Mark incomplete ' : 'Mark complete ') + note.title"
+                  (click)="store.toggleComplete(note.slug)"
+                >
+                  <app-icon [name]="done ? 'check-circle' : 'check'" [size]="16" />
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+}
