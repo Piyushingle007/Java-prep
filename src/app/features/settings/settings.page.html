@@ -1,0 +1,164 @@
+<div class="set-wrap">
+  <header>
+    <h1>Workspace settings</h1>
+    <p class="set-subtitle">
+      Customize theme mode, OKLCH accent palette, reading ergonomics, and manage local progress
+      backups.
+    </p>
+  </header>
+
+  <div class="visually-hidden" aria-live="polite">{{ statusMessage() }}</div>
+
+  <section class="surface-card set-section" aria-label="Appearance preferences">
+    <h2>Appearance and reading</h2>
+
+    <div class="set-row">
+      <div class="set-row__info">
+        <div class="set-row__title">Color mode</div>
+        <div class="set-row__desc">Follow OS preference or lock to light or dark paper surfaces.</div>
+      </div>
+      <div class="set-segmented" role="group" aria-label="Color mode">
+        @for (m of themeModes; track m.id) {
+          <button
+            type="button"
+            class="btn"
+            [class.btn--primary]="store.settings().theme === m.id"
+            [attr.aria-pressed]="store.settings().theme === m.id"
+            (click)="setThemeMode(m.id)"
+          >
+            {{ m.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="set-row set-row--stack">
+      <div class="set-row__info">
+        <div class="set-row__title">Accent palette</div>
+        <div class="set-row__desc">
+          Contrast-checked OKLCH primary and heatmap ramps across light and dark modes.
+        </div>
+      </div>
+      <div class="swatch-grid" role="group" aria-label="Accent color">
+        @for (pal of accentPalettes; track pal.id) {
+          @let active = store.settings().accent === pal.id;
+          <button
+            type="button"
+            class="btn swatch-btn"
+            [class.swatch-btn--active]="active"
+            [attr.aria-pressed]="active"
+            (click)="setAccent(pal.id)"
+          >
+            <span class="swatch-chip" [attr.data-theme]="pal.id" aria-hidden="true"></span>
+            <span>{{ pal.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div class="set-row__info">
+        <div class="set-row__title">Reading scale</div>
+        <div class="set-row__desc">Adjust comfortable measure font size for long topic guides.</div>
+      </div>
+      <div class="set-segmented" role="group" aria-label="Reading font size">
+        @for (sz of fontSizes; track sz.id) {
+          <button
+            type="button"
+            class="btn"
+            [class.btn--primary]="store.settings().fontSize === sz.id"
+            [attr.aria-pressed]="store.settings().fontSize === sz.id"
+            (click)="setFontSize(sz.id)"
+          >
+            {{ sz.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="set-toggles">
+      <label class="toggle-row">
+        <input
+          type="checkbox"
+          class="setup-checkbox"
+          [checked]="store.settings().showLineNumbers"
+          (change)="store.updateSettings({ showLineNumbers: !store.settings().showLineNumbers })"
+        />
+        <span>Show code line numbers by default</span>
+      </label>
+
+      <label class="toggle-row">
+        <input
+          type="checkbox"
+          class="setup-checkbox"
+          [checked]="store.settings().reduceMotion"
+          (change)="store.updateSettings({ reduceMotion: !store.settings().reduceMotion })"
+        />
+        <span>Reduce motion and flashcard flip transitions</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="surface-card set-section" aria-label="Study progress backup and restore">
+    <h2>Local progress data</h2>
+    <p class="set-row__desc">
+      All completed guides, flashcards, quiz attempts, study plan checkpoints, and bookmarks stay in
+      this browser. Export a JSON snapshot anytime.
+    </p>
+
+    <div class="set-backup-actions">
+      <button type="button" class="btn btn--primary" (click)="exportBackup()">
+        <app-icon name="download" [size]="16" />
+        <span>Export JSON backup</span>
+      </button>
+
+      <button type="button" class="btn" (click)="fileInput.click()">
+        <app-icon name="upload" [size]="16" />
+        <span>Import JSON backup</span>
+      </button>
+      <input
+        #fileInput
+        type="file"
+        hidden
+        accept="application/json,.json"
+        (change)="onImportFileSelected($event)"
+      />
+
+      <button type="button" class="btn danger-btn" (click)="resetModalOpen.set(true)">
+        <app-icon name="trash" [size]="16" />
+        <span>Reset all progress</span>
+      </button>
+    </div>
+
+    @if (importStatus(); as st) {
+      <div
+        class="import-feedback"
+        [class.import-feedback--error]="st.kind === 'error'"
+        [class.import-feedback--success]="st.kind === 'success'"
+        role="status"
+      >
+        {{ st.message }}
+      </div>
+    }
+  </section>
+</div>
+
+<dialog
+  #resetDialog
+  class="reset-dialog"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="reset-dialog-title"
+>
+  <h2 id="reset-dialog-title">Reset all local study progress?</h2>
+  <p class="reset-dialog__body">
+    This clears completed guides, flashcard history, quiz scores, bookmarks, and checklist checks
+    while keeping your theme preferences. Export a backup first if you want to restore later.
+  </p>
+  <div class="reset-dialog__actions">
+    <button type="button" class="btn" (click)="resetModalOpen.set(false)">Cancel</button>
+    <button type="button" class="btn danger-btn" (click)="confirmReset()">
+      Yes, reset progress
+    </button>
+  </div>
+</dialog>

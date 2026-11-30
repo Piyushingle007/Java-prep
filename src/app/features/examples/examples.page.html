@@ -1,0 +1,213 @@
+<div class="ex-wrap">
+  <header class="ex-header">
+    <div>
+      <h1>Runnable Java examples</h1>
+      <p class="ex-subtitle">
+        Explore all 68 verified Java 8 to Java 25 source files with compile and execution commands,
+        expected outputs, and guide links.
+      </p>
+    </div>
+
+    @if (slug() && selectedExample()) {
+      <a class="btn" routerLink="/examples">
+        <app-icon name="chevron-left" [size]="16" />
+        <span>All 68 examples</span>
+      </a>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="ex-skel" aria-busy="true" aria-label="Loading runnable Java examples">
+      <div class="skeleton-block"></div>
+      <div class="ex-grid">
+        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+          <div class="skeleton-block"></div>
+        }
+      </div>
+    </div>
+  } @else if (error(); as err) {
+    <div class="surface-card state-panel" role="alert">
+      <app-icon name="alert" [size]="24" />
+      <h2>Unable to load Java examples</h2>
+      <p>{{ err }}</p>
+      <div class="state-panel__actions">
+        <button type="button" class="btn btn--primary" (click)="loadExamplesPool()">
+          Try again
+        </button>
+      </div>
+    </div>
+  } @else {
+    @if (slug() && !selectedExample()) {
+      <div class="surface-card state-panel">
+        <app-icon name="code" [size]="24" />
+        <h2>Example not found</h2>
+        <p>No Java example matches "{{ slug() }}".</p>
+        <div class="state-panel__actions">
+          <a class="btn btn--primary" routerLink="/examples">Browse all examples</a>
+        </div>
+      </div>
+    } @else if (selectedExample(); as sel) {
+      @let pinned = store.pinnedExampleSet().has(sel.id);
+      <section class="surface-card ex-detail" aria-label="Selected Java example viewer">
+        <div class="ex-detail__head">
+          <div>
+            <div class="ex-detail__chips">
+              <span class="chip chip--accent num">Module {{ sel.moduleNumber }}</span>
+              <span class="chip">{{ sel.fileName }}</span>
+              @if (sel.packageName) {
+                <span class="chip">{{ sel.packageName }}</span>
+              }
+            </div>
+            <h2 class="ex-detail__title">{{ sel.className }}</h2>
+            @if (sel.expectedOutputSummary) {
+              <p class="ex-detail__summary">{{ sel.expectedOutputSummary }}</p>
+            }
+          </div>
+
+          <div class="ex-detail__actions">
+            <button
+              type="button"
+              class="btn"
+              [attr.aria-pressed]="pinned"
+              (click)="store.togglePinExample(sel.id)"
+            >
+              <app-icon [name]="pinned ? 'star-filled' : 'star'" [size]="16" />
+              <span>{{ pinned ? 'Pinned' : 'Pin example' }}</span>
+            </button>
+            @if (sel.noteSlug) {
+              <a class="btn btn--primary" [routerLink]="['/notes', sel.noteSlug]">
+                <app-icon name="book" [size]="16" />
+                <span>Open guide</span>
+              </a>
+            }
+          </div>
+        </div>
+
+        <div class="ex-commands">
+          <div class="cmd-row">
+            <span class="cmd-row__label">Compile</span>
+            <code class="cmd-row__code">{{ sel.compileCmd }}</code>
+            <button
+              type="button"
+              class="btn btn--quiet"
+              (click)="copyCommand('compile', sel.compileCmd)"
+            >
+              <app-icon [name]="copiedCmdId() === 'compile' ? 'check' : 'copy'" [size]="14" />
+              <span>{{ copiedCmdId() === 'compile' ? 'Copied' : 'Copy' }}</span>
+            </button>
+          </div>
+          <div class="cmd-row">
+            <span class="cmd-row__label">Run</span>
+            <code class="cmd-row__code">{{ sel.runCmd }}</code>
+            <button
+              type="button"
+              class="btn btn--quiet"
+              (click)="copyCommand('run', sel.runCmd)"
+            >
+              <app-icon [name]="copiedCmdId() === 'run' ? 'check' : 'copy'" [size]="14" />
+              <span>{{ copiedCmdId() === 'run' ? 'Copied' : 'Copy' }}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <app-code-block
+        [code]="sel.code"
+        [html]="sel.highlightedHtml"
+        lang="java"
+        [filename]="sel.relativePath"
+      />
+    }
+
+    <section class="ex-filters" aria-label="Filter Java examples">
+      <input
+        type="search"
+        class="field-input ex-search-input"
+        placeholder="Search classes, packages, or outputs..."
+        aria-label="Search Java examples"
+        [value]="query()"
+        (input)="onQueryInput($event)"
+      />
+
+      <select
+        class="field-select"
+        aria-label="Filter examples by module"
+        [value]="moduleFilter()"
+        (change)="onModuleChange($event)"
+      >
+        <option value="all">All modules ({{ examples().length }})</option>
+        @for (mod of content.manifest()?.modules ?? []; track mod.slug) {
+          <option [value]="mod.slug">Module {{ mod.number }}: {{ mod.shortTitle }}</option>
+        }
+      </select>
+
+      <button
+        type="button"
+        class="btn"
+        [class.btn--primary]="pinnedOnly()"
+        [attr.aria-pressed]="pinnedOnly()"
+        (click)="pinnedOnly.set(!pinnedOnly())"
+      >
+        <app-icon [name]="pinnedOnly() ? 'star-filled' : 'star'" [size]="15" />
+        <span>Pinned only ({{ store.pinnedExamples().length }})</span>
+      </button>
+
+      <span class="num ex-count">{{ filteredExamples().length }} shown</span>
+    </section>
+
+    @if (filteredExamples().length === 0) {
+      <div class="surface-well state-panel">
+        <app-icon name="search" [size]="24" />
+        <h2>No matching Java examples</h2>
+        <p>Clear your search query or toggle off "Pinned only".</p>
+        <div class="state-panel__actions">
+          <button
+            type="button"
+            class="btn btn--primary"
+            (click)="query.set(''); moduleFilter.set('all'); pinnedOnly.set(false)"
+          >
+            Reset filters
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="ex-grid">
+        @for (ex of filteredExamples(); track ex.id) {
+          @let isPinned = store.pinnedExampleSet().has(ex.id);
+          <article class="surface-card ex-card" [class.ex-card--active]="selectedExample()?.id === ex.id">
+            <div class="ex-card__top">
+              <span class="chip chip--accent num">Module {{ ex.moduleNumber }}</span>
+              <button
+                type="button"
+                class="btn btn--quiet ex-pin-btn"
+                [attr.aria-pressed]="isPinned"
+                [attr.aria-label]="(isPinned ? 'Unpin ' : 'Pin ') + ex.className"
+                (click)="store.togglePinExample(ex.id)"
+              >
+                <app-icon [name]="isPinned ? 'star-filled' : 'star'" [size]="16" />
+              </button>
+            </div>
+
+            <a class="ex-card__link" [routerLink]="['/examples', ex.slug]">
+              <h3 class="ex-card__title">{{ ex.className }}</h3>
+              <div class="ex-card__file">{{ ex.fileName }}</div>
+              @if (ex.expectedOutputSummary) {
+                <p class="ex-card__summary">{{ ex.expectedOutputSummary }}</p>
+              }
+            </a>
+
+            <div class="ex-card__footer">
+              <span class="num ex-lines">{{ ex.lineCount }} lines</span>
+              <div class="ex-card__links">
+                @if (ex.noteSlug) {
+                  <a class="btn btn--quiet" [routerLink]="['/notes', ex.noteSlug]">Guide</a>
+                }
+                <a class="btn" [routerLink]="['/examples', ex.slug]">View code</a>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</div>

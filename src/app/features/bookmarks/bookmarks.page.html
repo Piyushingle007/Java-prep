@@ -1,0 +1,208 @@
+<div class="bm-wrap">
+  <header class="bm-header">
+    <div>
+      <h1>Saved items and weak list</h1>
+      <p class="bm-subtitle">
+        Revisit bookmarked topic guides, starred or missed interview prompts, and pinned Java
+        examples.
+      </p>
+    </div>
+
+    <div class="bm-tabs" role="tablist" aria-label="Saved categories">
+      <button
+        type="button"
+        role="tab"
+        class="btn"
+        [class.btn--primary]="activeTab() === 'notes'"
+        [attr.aria-selected]="activeTab() === 'notes'"
+        (click)="activeTab.set('notes')"
+      >
+        Guides ({{ bookmarkedNotes().length }})
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="btn"
+        [class.btn--primary]="activeTab() === 'questions'"
+        [attr.aria-selected]="activeTab() === 'questions'"
+        (click)="activeTab.set('questions')"
+      >
+        Questions ({{ weakOrStarredQuestions().length }})
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="btn"
+        [class.btn--primary]="activeTab() === 'examples'"
+        [attr.aria-selected]="activeTab() === 'examples'"
+        (click)="activeTab.set('examples')"
+      >
+        Java examples ({{ pinnedExamplesList().length }})
+      </button>
+    </div>
+  </header>
+
+  @if (activeTab() === 'notes') {
+    @if (bookmarkedNotes().length === 0) {
+      <div class="surface-well state-panel">
+        <app-icon name="bookmark" [size]="24" />
+        <h2>No bookmarked guides yet</h2>
+        <p>Bookmark any guide while studying to pin it here for quick follow-up review.</p>
+        <div class="state-panel__actions">
+          <a class="btn btn--primary" routerLink="/modules/01-jvm-internals">Explore Module 01</a>
+        </div>
+      </div>
+    } @else {
+      <div class="bm-list">
+        @for (note of bookmarkedNotes(); track note.slug) {
+          <article class="surface-card bm-item">
+            <div class="bm-item__main">
+              <div class="bm-item__meta">
+                <span class="chip chip--accent num">Module {{ note.moduleNumber }}</span>
+                <span class="chip">{{ note.difficultyTier }}</span>
+                <span class="chip num">{{ note.estimatedLabel }}</span>
+              </div>
+              <a class="bm-item__title" [routerLink]="['/notes', note.slug]">
+                {{ note.numberLabel }}. {{ note.title }}
+              </a>
+              <p class="bm-item__desc">{{ note.topic }}</p>
+            </div>
+            <div class="bm-item__actions">
+              <a class="btn btn--primary" [routerLink]="['/notes', note.slug]">Open</a>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                [attr.aria-label]="'Remove bookmark for ' + note.title"
+                (click)="store.toggleBookmark(note.slug)"
+              >
+                Remove
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  } @else if (activeTab() === 'questions') {
+    @if (loadingExtras()) {
+      <div class="bm-list" aria-busy="true">
+        <div class="skeleton-block"></div>
+        <div class="skeleton-block"></div>
+      </div>
+    } @else if (weakOrStarredQuestions().length === 0) {
+      <div class="surface-well state-panel">
+        <app-icon name="star" [size]="24" />
+        <h2>No weak or starred questions yet</h2>
+        <p>
+          Star tricky prompts inside topic guides or mark flashcards Missed/Unsure to build a
+          targeted practice queue.
+        </p>
+        <div class="state-panel__actions">
+          <a class="btn btn--primary" routerLink="/interview">Open flashcard drill</a>
+        </div>
+      </div>
+    } @else {
+      <div class="bm-action-bar">
+        <a class="btn btn--primary" routerLink="/interview" [queryParams]="{ weak: '1' }">
+          <app-icon name="cards" [size]="16" />
+          <span>Practise all {{ weakOrStarredQuestions().length }} prompts as flashcards</span>
+        </a>
+      </div>
+
+      <div class="bm-list">
+        @for (q of weakOrStarredQuestions(); track q.id) {
+          @let open = !!expandedQIds()[q.id];
+          @let rLabel = ratingLabel(q.id);
+          <article class="surface-card bm-q-card">
+            <div class="bm-q-card__head">
+              <div>
+                <div class="bm-item__meta">
+                  <span class="chip chip--accent num">Module {{ q.moduleNumber }}</span>
+                  @if (rLabel) {
+                    <span class="chip" [class.chip--danger]="rLabel === 'Missed'">
+                      {{ rLabel }}
+                    </span>
+                  }
+                  <a class="chip bm-guide-link" [routerLink]="['/notes', q.noteSlug]">
+                    {{ q.noteTitle }}
+                  </a>
+                </div>
+                <h2 class="bm-q-card__question">{{ q.question }}</h2>
+              </div>
+
+              <div class="bm-item__actions">
+                <button
+                  type="button"
+                  class="btn btn--quiet"
+                  [attr.aria-expanded]="open"
+                  (click)="toggleExpandQuestion(q.id)"
+                >
+                  {{ open ? 'Hide answer' : 'Show answer' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--quiet"
+                  [attr.aria-pressed]="store.starredSet().has(q.id)"
+                  [attr.aria-label]="
+                    store.starredSet().has(q.id) ? 'Unstar prompt' : 'Star prompt'
+                  "
+                  (click)="store.toggleStarQuestion(q.id)"
+                >
+                  <app-icon
+                    [name]="store.starredSet().has(q.id) ? 'star-filled' : 'star'"
+                    [size]="16"
+                  />
+                </button>
+              </div>
+            </div>
+
+            @if (open) {
+              <div class="bm-q-card__ans prose-body" [innerHTML]="q.spokenHtml | safeHtml"></div>
+            }
+          </article>
+        }
+      </div>
+    }
+  } @else {
+    @if (loadingExtras()) {
+      <div class="bm-list" aria-busy="true">
+        <div class="skeleton-block"></div>
+      </div>
+    } @else if (pinnedExamplesList().length === 0) {
+      <div class="surface-well state-panel">
+        <app-icon name="code" [size]="24" />
+        <h2>No pinned Java examples</h2>
+        <p>Pin high-value runnable Java files in the Examples catalog for fast pre-interview checks.</p>
+        <div class="state-panel__actions">
+          <a class="btn btn--primary" routerLink="/examples">Browse 68 Java examples</a>
+        </div>
+      </div>
+    } @else {
+      <div class="bm-list">
+        @for (ex of pinnedExamplesList(); track ex.id) {
+          <article class="surface-card bm-item">
+            <div class="bm-item__main">
+              <div class="bm-item__meta">
+                <span class="chip chip--accent num">Module {{ ex.moduleNumber }}</span>
+                <span class="chip">{{ ex.fileName }}</span>
+              </div>
+              <a class="bm-item__title" [routerLink]="['/examples', ex.slug]">{{ ex.className }}</a>
+              @if (ex.expectedOutputSummary) {
+                <p class="bm-item__desc">{{ ex.expectedOutputSummary }}</p>
+              }
+            </div>
+            <div class="bm-item__actions">
+              <a class="btn btn--primary" [routerLink]="['/examples', ex.slug]">View code</a>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                (click)="store.togglePinExample(ex.id)"
+              >
+                Unpin
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</div>

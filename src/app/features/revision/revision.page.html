@@ -1,0 +1,215 @@
+<div class="rev-wrap">
+  <header class="rev-header">
+    <div>
+      <h1>Last-minute revision sheet</h1>
+      <p class="rev-subtitle">
+        Rapid recall checklists from all 72 topic guides, Guide 72 cheat sheets, and top Java
+        interview traps.
+      </p>
+    </div>
+
+    <div class="rev-header__actions no-print">
+      <button
+        type="button"
+        class="btn"
+        [class.btn--primary]="compactMode()"
+        [attr.aria-pressed]="compactMode()"
+        (click)="compactMode.set(!compactMode())"
+      >
+        <app-icon name="list" [size]="16" />
+        <span>{{ compactMode() ? 'Compact bullets on' : 'Compact bullets off' }}</span>
+      </button>
+      <button type="button" class="btn btn--primary" (click)="printPage()">
+        <app-icon name="printer" [size]="16" />
+        <span>Print / Save as PDF</span>
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="rev-skel" aria-busy="true" aria-label="Loading revision sheet">
+      <div class="skeleton-block"></div>
+      <div class="skeleton-block"></div>
+      <div class="skeleton-block"></div>
+    </div>
+  } @else if (error(); as err) {
+    <div class="surface-card state-panel" role="alert">
+      <app-icon name="alert" [size]="24" />
+      <h2>Unable to load revision cheat sheets</h2>
+      <p>{{ err }}</p>
+      <div class="state-panel__actions">
+        <button type="button" class="btn btn--primary" (click)="loadBundle()">Try again</button>
+      </div>
+    </div>
+  } @else if (bundle(); as b) {
+    <div class="surface-card rev-controls no-print">
+      <div class="rev-filters">
+        <input
+          type="search"
+          class="field-input rev-search-input"
+          placeholder="Filter topics, keywords, or gotchas..."
+          aria-label="Filter revision content"
+          [value]="query()"
+          (input)="onQueryInput($event)"
+        />
+
+        <select
+          class="field-select"
+          aria-label="Filter by module"
+          [value]="moduleFilter()"
+          (change)="onModuleChange($event)"
+        >
+          <option value="all">All modules and cheat sheets</option>
+          @for (mod of content.manifest()?.modules ?? []; track mod.slug) {
+            <option [value]="mod.slug">Module {{ mod.number }}: {{ mod.shortTitle }}</option>
+          }
+        </select>
+
+        @if (query() || moduleFilter() !== 'all') {
+          <button
+            type="button"
+            class="btn btn--quiet"
+            (click)="query.set(''); moduleFilter.set('all')"
+          >
+            Reset
+          </button>
+        }
+      </div>
+
+      <nav class="rev-jump-bar" aria-label="Module quick jump">
+        @for (grp of groupedBoxes(); track grp.moduleSlug) {
+          <button
+            type="button"
+            class="btn btn--quiet rev-jump-btn num"
+            (click)="jumpToSection('rev-mod-' + grp.moduleNumber)"
+          >
+            {{ grp.moduleNumber }} {{ grp.moduleTitle }}
+          </button>
+        }
+        @if (filteredCheatSheets().length > 0) {
+          <button
+            type="button"
+            class="btn btn--quiet rev-jump-btn"
+            (click)="jumpToSection('rev-cheat-sheets')"
+          >
+            Cheat sheets
+          </button>
+        }
+        @if (filteredGotchas().length > 0) {
+          <button
+            type="button"
+            class="btn btn--quiet rev-jump-btn"
+            (click)="jumpToSection('rev-top-gotchas')"
+          >
+            Top 50 gotchas
+          </button>
+        }
+      </nav>
+    </div>
+
+    @if (
+      groupedBoxes().length === 0 &&
+      filteredCheatSheets().length === 0 &&
+      filteredGotchas().length === 0
+    ) {
+      <div class="surface-well state-panel">
+        <app-icon name="search" [size]="24" />
+        <h2>No revision entries match</h2>
+        <p>Clear your filter query or switch back to all modules.</p>
+        <div class="state-panel__actions">
+          <button
+            type="button"
+            class="btn btn--primary"
+            (click)="query.set(''); moduleFilter.set('all')"
+          >
+            Reset filters
+          </button>
+        </div>
+      </div>
+    } @else {
+      @for (grp of groupedBoxes(); track grp.moduleSlug) {
+        <section [id]="'rev-mod-' + grp.moduleNumber" class="rev-section">
+          <h2 class="rev-section__title">
+            Module {{ grp.moduleNumber }}: {{ grp.moduleTitle }}
+          </h2>
+
+          <div class="rev-cards">
+            @for (box of grp.boxes; track box.noteSlug) {
+              <article class="surface-card rev-card">
+                <div class="rev-card__head">
+                  <h3>
+                    <a class="rev-card__link" [routerLink]="['/notes', box.noteSlug]">
+                      {{ box.noteNumber < 10 ? '0' + box.noteNumber : box.noteNumber }}.
+                      {{ box.noteTitle }}
+                    </a>
+                  </h3>
+                  <a class="chip rev-open-chip no-print" [routerLink]="['/notes', box.noteSlug]">
+                    Open guide
+                  </a>
+                </div>
+
+                @if (!compactMode() && box.asciiSummary) {
+                  <pre class="revision-box__ascii"><code>{{ box.asciiSummary }}</code></pre>
+                }
+
+                @if (box.summaryBullets.length > 0) {
+                  <ul class="revision-box__bullets">
+                    @for (bullet of box.summaryBullets; track $index) {
+                      <li>{{ bullet }}</li>
+                    }
+                  </ul>
+                }
+
+                @if (box.checklistItems.length > 0) {
+                  <ol class="revision-box__checklist">
+                    @for (item of box.checklistItems; track item.id) {
+                      <li>
+                        <strong>{{ item.title }}</strong>
+                        @if (!compactMode() && item.detailHtml) {
+                          <div class="prose-body" [innerHTML]="item.detailHtml | safeHtml"></div>
+                        }
+                      </li>
+                    }
+                  </ol>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      @if (filteredCheatSheets().length > 0) {
+        <section id="rev-cheat-sheets" class="rev-section">
+          <h2 class="rev-section__title">Guide 72 quick reference cheat sheets</h2>
+          <div class="rev-cards">
+            @for (cs of filteredCheatSheets(); track cs.id) {
+              <article class="surface-card rev-card">
+                <h3>{{ cs.title }}</h3>
+                <div class="prose-body" [innerHTML]="cs.html | safeHtml"></div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      @if (filteredGotchas().length > 0) {
+        <section id="rev-top-gotchas" class="rev-section">
+          <h2 class="rev-section__title">Top interview gotchas</h2>
+          <div class="rev-cards">
+            @for (g of filteredGotchas(); track g.id) {
+              <article class="surface-card rev-card">
+                <h3>{{ g.title }}</h3>
+                <div class="prose-body" [innerHTML]="g.html | safeHtml"></div>
+              </article>
+            }
+          </div>
+        </section>
+      } @else if (b.topGotchasHtml && !query() && moduleFilter() === 'all') {
+        <section id="rev-top-gotchas" class="surface-card rev-card">
+          <h2>Top interview gotchas</h2>
+          <div class="prose-body" [innerHTML]="b.topGotchasHtml | safeHtml"></div>
+        </section>
+      }
+    }
+  }
+</div>
