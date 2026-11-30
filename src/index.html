@@ -2,10 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>JavaInterviewStudio</title>
+  <title>Core Java Interview Studio: Senior &amp; Staff Prep (Java 8 to 25)</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive Core Java (Senior and Staff, Java 8 to 25) study studio with 72 deep-dive guides, 1,467 interview Q&As, 341 output puzzles, 68 runnable examples, flashcards, quizzes, and spaced revision.">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Rethink+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      document.documentElement.classList.add('js');
+      try {
+        var raw = localStorage.getItem('java_interview_studio_state_v1');
+        if (!raw) return;
+        var parsed = JSON.parse(raw);
+        var s = parsed && parsed.settings;
+        if (!s) return;
+        if (s.theme === 'light' || s.theme === 'dark') document.documentElement.dataset.mode = s.theme;
+        if (s.accent) document.documentElement.dataset.theme = s.accent;
+        if (s.fontSize) document.documentElement.dataset.fontSize = s.fontSize;
+        if (s.reduceMotion) document.documentElement.dataset.reduceMotion = 'true';
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>
