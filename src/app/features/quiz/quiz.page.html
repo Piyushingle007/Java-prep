@@ -1,0 +1,332 @@
+<div class="quiz-wrap">
+  @if (loading()) {
+    <div class="quiz-skel" aria-busy="true" aria-label="Loading quiz generator">
+      <div class="skeleton-line quiz-skel__short"></div>
+      <div class="skeleton-block"></div>
+    </div>
+  } @else if (error(); as err) {
+    <div class="surface-card state-panel" role="alert">
+      <app-icon name="alert" [size]="24" />
+      <h2>Unable to load quiz bank</h2>
+      <p>{{ err }}</p>
+      <div class="state-panel__actions">
+        <button type="button" class="btn btn--primary" (click)="loadPool()">Try again</button>
+      </div>
+    </div>
+  } @else if (phase() === 'setup') {
+    <header class="quiz-header">
+      <div>
+        <h1>Multiple-choice knowledge check</h1>
+        <p class="quiz-subtitle">
+          Generated strictly from concise concept-verified questions with distractors drawn from
+          the same curriculum modules.
+        </p>
+      </div>
+    </header>
+
+    <section class="surface-card setup-card" aria-label="Quiz configuration">
+      <div class="setup-block">
+        <div class="setup-block__head">
+          <h2>Target modules</h2>
+          @if (selectedModules().length > 0) {
+            <button type="button" class="btn btn--quiet" (click)="selectedModules.set([])">
+              All modules
+            </button>
+          }
+        </div>
+        <div class="module-pick-grid">
+          @for (mod of content.manifest()?.modules ?? []; track mod.slug) {
+            @let chosen = selectedModules().includes(mod.slug);
+            <button
+              type="button"
+              class="btn module-pick-btn"
+              [class.btn--primary]="chosen"
+              [attr.aria-pressed]="chosen"
+              (click)="toggleModule(mod.slug)"
+            >
+              <span class="num">{{ mod.number }}</span>
+              <span>{{ mod.shortTitle }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="setup-row">
+        <label class="setup-field">
+          <span class="setup-field__label">Difficulty tier</span>
+          <select class="field-select" [value]="difficulty()" (change)="onDifficultyChange($event)">
+            @for (tier of difficulties; track tier) {
+              <option [value]="tier">{{ tier === 'All' ? 'All tiers' : tier }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="setup-field">
+          <span class="setup-field__label">Question count</span>
+          <div class="segmented-row">
+            @for (cnt of quizCounts; track cnt) {
+              <button
+                type="button"
+                class="btn"
+                [class.btn--primary]="questionCount() === cnt"
+                [attr.aria-pressed]="questionCount() === cnt"
+                (click)="questionCount.set(cnt)"
+              >
+                {{ cnt }} questions
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <input
+          type="checkbox"
+          class="setup-checkbox"
+          [checked]="useQuestionTimer()"
+          (change)="useQuestionTimer.set(!useQuestionTimer())"
+        />
+        <span>Enable 60-second countdown per question</span>
+      </label>
+
+      <div class="setup-actions">
+        <span class="num setup-pool-count">{{ eligibleCount() }} eligible prompts ready</span>
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="eligibleCount() === 0"
+          (click)="startQuiz()"
+        >
+          <app-icon name="play" [size]="16" />
+          <span>Start quiz</span>
+        </button>
+      </div>
+    </section>
+
+    @if (store.quizHistory().length > 0) {
+      <section class="surface-card history-card" aria-label="Recent quiz accuracy trend">
+        <h2>Recent accuracy trend</h2>
+        <div class="trend-chart-wrap">
+          <svg
+            class="trend-svg"
+            viewBox="0 0 460 110"
+            role="img"
+            [attr.aria-label]="
+              'Quiz score accuracy trend across last ' + trendSeries().points.length + ' attempts'
+            "
+          >
+            <line class="trend-axis" x1="28" y1="14" x2="432" y2="14" />
+            <line class="trend-axis" x1="28" y1="55" x2="432" y2="55" />
+            <line class="trend-axis" x1="28" y1="96" x2="432" y2="96" />
+            <text class="trend-label" x="4" y="18">100%</text>
+            <text class="trend-label" x="10" y="59">50%</text>
+            <text class="trend-label" x="16" y="100">0%</text>
+            @if (trendSeries().points.length >= 2) {
+              <polyline class="trend-line" [attr.points]="trendSeries().polyline" />
+            }
+            @for (pt of trendSeries().points; track $index) {
+              <circle class="trend-point" [attr.cx]="pt.x" [attr.cy]="pt.y" r="4.5">
+                <title>{{ pt.label }}</title>
+              </circle>
+            }
+          </svg>
+        </div>
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Difficulty</th>
+                <th>Score</th>
+                <th>Duration</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (attempt of store.quizHistory().slice(0, 6); track attempt.id) {
+                <tr>
+                  <td>{{ formatAttemptDate(attempt.timestamp) }}</td>
+                  <td>{{ attempt.difficulty }}</td>
+                  <td class="num">{{ attempt.correct }} / {{ attempt.total }}</td>
+                  <td class="num">{{ formatDuration(attempt.durationSeconds) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  } @else if (phase() === 'active' && currentItem(); as item) {
+    <div class="quiz-topbar">
+      <button type="button" class="btn btn--quiet" (click)="backToSetup()">
+        <app-icon name="chevron-left" [size]="16" />
+        <span>Exit quiz</span>
+      </button>
+
+      <div class="quiz-progress">
+        <span class="num">Question {{ currentIndex() + 1 }} of {{ items().length }}</span>
+        <div class="meter-track" aria-hidden="true">
+          <div class="meter-fill" [style.transform]="'scaleX(' + progressRatio() + ')'"></div>
+        </div>
+      </div>
+
+      <div class="quiz-clocks num" aria-live="off">
+        <span>
+          <app-icon name="clock" [size]="14" />
+          {{ formatDuration(elapsedSeconds()) }}
+        </span>
+        @if (useQuestionTimer()) {
+          <span class="chip" [class.chip--warn]="questionRemaining() <= 15">
+            {{ questionRemaining() }}s left
+          </span>
+        }
+      </div>
+    </div>
+
+    <div class="visually-hidden" aria-live="polite">{{ statusMessage() }}</div>
+
+    <section class="surface-card quiz-card" aria-label="Current quiz question">
+      <div class="quiz-card__meta">
+        <span class="chip chip--accent num">Module {{ item.question.moduleNumber }}</span>
+        <span class="chip">{{ item.question.difficultyTier }}</span>
+        <span class="chip">{{ item.question.noteTitle }}</span>
+      </div>
+
+      <h2 class="quiz-card__prompt">{{ item.question.question }}</h2>
+
+      <div class="quiz-options" role="group" aria-label="Answer choices">
+        @for (opt of item.options; track opt.id; let idx = $index) {
+          @let chosen = selectedOptionId() === opt.id;
+          @let isCorrectOpt = checked() && opt.isCorrect;
+          @let isWrongChosen = checked() && chosen && !opt.isCorrect;
+
+          <button
+            type="button"
+            class="quiz-option"
+            [class.quiz-option--selected]="chosen && !checked()"
+            [class.quiz-option--correct]="isCorrectOpt"
+            [class.quiz-option--wrong]="isWrongChosen"
+            [disabled]="checked()"
+            [attr.aria-pressed]="chosen"
+            (click)="selectOption(opt.id)"
+          >
+            <span class="quiz-option__letter num">{{ optionLetters[idx] }}</span>
+            <span class="quiz-option__text">{{ opt.text }}</span>
+          </button>
+        }
+      </div>
+
+      @if (checked()) {
+        <div class="quiz-feedback" aria-live="polite">
+          <div class="quiz-feedback__head">
+            @if (selectedOptionId() === item.correctOptionId) {
+              <span class="chip chip--success">Correct</span>
+            } @else {
+              <span class="chip chip--danger">Review needed</span>
+            }
+            <a class="chip quiz-source-link" [routerLink]="['/notes', item.question.noteSlug]">
+              Read full guide: {{ item.question.noteTitle }}
+            </a>
+          </div>
+          <div class="prose-body" [innerHTML]="item.question.spokenHtml | safeHtml"></div>
+        </div>
+      }
+
+      <div class="quiz-card__actions">
+        @if (!checked()) {
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="selectedOptionId() === null"
+            (click)="checkAnswer()"
+          >
+            Check answer
+          </button>
+        } @else {
+          <button type="button" class="btn btn--primary" (click)="nextQuestion()">
+            <span>
+              {{ currentIndex() + 1 >= items().length ? 'Finish quiz' : 'Next question' }}
+            </span>
+            <app-icon name="chevron-right" [size]="16" />
+          </button>
+        }
+      </div>
+    </section>
+  } @else {
+    <section class="surface-card results-card" aria-label="Quiz results summary">
+      <div class="summary-top">
+        <svg
+          class="mastery-ring"
+          width="96"
+          height="96"
+          viewBox="0 0 96 96"
+          role="img"
+          [attr.aria-label]="'Quiz score: ' + resultsSummary().pct + '%'"
+        >
+          <circle class="mastery-ring__track" cx="48" cy="48" r="40" />
+          <circle
+            class="mastery-ring__fill"
+            cx="48"
+            cy="48"
+            r="40"
+            [attr.stroke-dashoffset]="resultsRingOffset()"
+          />
+        </svg>
+
+        <div>
+          <h1>Quiz results</h1>
+          <p class="num results-big">
+            {{ resultsSummary().correct }} of {{ resultsSummary().total }} correct ({{
+              resultsSummary().pct
+            }}%) in {{ formatDuration(elapsedSeconds()) }}
+          </p>
+        </div>
+      </div>
+
+      @if (resultsSummary().moduleBreakdown.length > 0) {
+        <div class="results-section">
+          <h2>Module breakdown</h2>
+          <ul class="summary-mod-list">
+            @for (m of resultsSummary().moduleBreakdown; track m.slug) {
+              <li>
+                <span>{{ m.label }}</span>
+                <span class="num">{{ m.correct }} / {{ m.total }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (resultsSummary().missed.length > 0) {
+        <div class="results-section">
+          <h2>Missed questions</h2>
+          <div class="missed-review-list">
+            @for (miss of resultsSummary().missed; track miss.item.question.id) {
+              <article class="missed-review-item">
+                <h3>{{ miss.item.question.question }}</h3>
+                <p class="missed-choice">
+                  Your answer: {{ optionTextById(miss.item, miss.selectedOptionId) }}
+                </p>
+                <p class="correct-choice">
+                  Expected answer: {{ optionTextById(miss.item, miss.item.correctOptionId) }}
+                </p>
+                <a class="btn btn--quiet" [routerLink]="['/notes', miss.item.question.noteSlug]">
+                  Review guide: {{ miss.item.question.noteTitle }}
+                </a>
+              </article>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="summary-actions">
+        @if (resultsSummary().missed.length > 0) {
+          <button type="button" class="btn btn--primary" (click)="retryMissed()">
+            Retry missed ({{ resultsSummary().missed.length }})
+          </button>
+        }
+        <button type="button" class="btn" (click)="backToSetup()">New quiz</button>
+        <a class="btn" routerLink="/">Back to dashboard</a>
+      </div>
+    </section>
+  }
+</div>

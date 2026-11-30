@@ -1,0 +1,368 @@
+<div class="flash-wrap">
+  @if (loading()) {
+    <div class="flash-skel" aria-busy="true" aria-label="Loading interview question bank">
+      <div class="skeleton-line flash-skel__short"></div>
+      <div class="skeleton-block"></div>
+    </div>
+  } @else if (error(); as err) {
+    <div class="surface-card state-panel" role="alert">
+      <app-icon name="alert" [size]="24" />
+      <h2>Unable to load flashcard deck</h2>
+      <p>{{ err }}</p>
+      <div class="state-panel__actions">
+        <button type="button" class="btn btn--primary" (click)="loadQuestionsPool()">Try again</button>
+      </div>
+    </div>
+  } @else if (phase() === 'setup') {
+    <header class="flash-header">
+      <div>
+        <h1>Interview flashcard drill</h1>
+        <p class="flash-subtitle">
+          Practise spoken 60-second answers, deep dives, and follow-ups from all 72 guides and 300
+          rapid-fire prompts.
+        </p>
+      </div>
+      <a class="btn" routerLink="/bookmarks">
+        <app-icon name="star" [size]="16" />
+        <span>Starred bank ({{ store.starredQuestions().length }})</span>
+      </a>
+    </header>
+
+    <section class="surface-card setup-card" aria-label="Flashcard deck configuration">
+      <div class="setup-block">
+        <div class="setup-block__head">
+          <h2>Focus modules</h2>
+          @if (selectedModules().length > 0) {
+            <button type="button" class="btn btn--quiet" (click)="selectedModules.set([])">
+              All modules
+            </button>
+          }
+        </div>
+        <div class="module-pick-grid">
+          @for (mod of content.manifest()?.modules ?? []; track mod.slug) {
+            @let chosen = selectedModules().includes(mod.slug);
+            <button
+              type="button"
+              class="btn module-pick-btn"
+              [class.btn--primary]="chosen"
+              [attr.aria-pressed]="chosen"
+              (click)="toggleModuleSelection(mod.slug)"
+            >
+              <span class="num">{{ mod.number }}</span>
+              <span>{{ mod.shortTitle }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="setup-row">
+        <label class="setup-field">
+          <span class="setup-field__label">Difficulty tier</span>
+          <select class="field-select" [value]="difficulty()" (change)="onDifficultyChange($event)">
+            @for (tier of difficulties; track tier) {
+              <option [value]="tier">{{ tier === 'All' ? 'All tiers' : tier }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="setup-field">
+          <span class="setup-field__label">Cards in session</span>
+          <div class="segmented-row">
+            @for (cnt of cardCounts; track cnt) {
+              <button
+                type="button"
+                class="btn"
+                [class.btn--primary]="cardLimit() === cnt"
+                [attr.aria-pressed]="cardLimit() === cnt"
+                (click)="cardLimit.set(cnt)"
+              >
+                {{ cnt === 'all' ? 'All' : cnt }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-toggles">
+        <label class="toggle-row">
+          <input
+            type="checkbox"
+            class="setup-checkbox"
+            [checked]="includeRapidFire()"
+            (change)="includeRapidFire.set(!includeRapidFire())"
+          />
+          <span>Include 300 rapid-fire prompts (Guide 70)</span>
+        </label>
+
+        <label class="toggle-row">
+          <input
+            type="checkbox"
+            class="setup-checkbox"
+            [checked]="weakOrStarredOnly()"
+            (change)="weakOrStarredOnly.set(!weakOrStarredOnly())"
+          />
+          <span>Weak or starred cards only</span>
+        </label>
+
+        <label class="toggle-row">
+          <input
+            type="checkbox"
+            class="setup-checkbox"
+            [checked]="shuffleOrder()"
+            (change)="shuffleOrder.set(!shuffleOrder())"
+          />
+          <span>Shuffle deck order</span>
+        </label>
+      </div>
+
+      @if (matchingPoolCount() === 0) {
+        <div class="surface-well setup-empty">
+          <p>
+            No prompts match your current filters. Clear "Weak or starred cards only" or widen your
+            module selection.
+          </p>
+        </div>
+      }
+
+      <div class="setup-actions">
+        <span class="num setup-pool-count">{{ matchingPoolCount() }} matching prompts</span>
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="matchingPoolCount() === 0"
+          (click)="startSession()"
+        >
+          <app-icon name="play" [size]="16" />
+          <span>Start flashcard session</span>
+        </button>
+      </div>
+    </section>
+  } @else if (phase() === 'active' && currentCard(); as card) {
+    <div class="session-topbar">
+      <button type="button" class="btn btn--quiet" (click)="backToSetup()">
+        <app-icon name="chevron-left" [size]="16" />
+        <span>Setup</span>
+      </button>
+
+      <div class="session-progress-info">
+        <span class="num">Card {{ cardIndex() + 1 }} of {{ deck().length }}</span>
+        <div class="meter-track session-meter" aria-hidden="true">
+          <div
+            class="meter-fill"
+            [style.transform]="'scaleX(' + sessionProgressRatio() + ')'"
+          ></div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn--quiet"
+        [attr.aria-pressed]="store.starredSet().has(card.id)"
+        [attr.aria-label]="store.starredSet().has(card.id) ? 'Remove star' : 'Star card for review'"
+        (click)="store.toggleStarQuestion(card.id)"
+      >
+        <app-icon [name]="store.starredSet().has(card.id) ? 'star-filled' : 'star'" [size]="18" />
+        <span>{{ store.starredSet().has(card.id) ? 'Starred' : 'Star' }}</span>
+      </button>
+    </div>
+
+    <div class="visually-hidden" aria-live="polite">{{ statusMessage() }}</div>
+
+    <div class="flashcard-scene" [class.flashcard-scene--flipped]="flipped()">
+      <div class="flashcard-inner">
+        <section
+          class="surface-card flashcard-face flashcard-face--front"
+          [attr.aria-hidden]="flipped()"
+          [attr.inert]="flipped() ? '' : null"
+        >
+          <div class="flashcard-meta">
+            <span class="chip chip--accent num">Module {{ card.moduleNumber }}</span>
+            <span class="chip">{{ card.difficultyTier }}</span>
+            <a class="chip flash-guide-link" [routerLink]="['/notes', card.noteSlug]">
+              {{ card.noteTitle }}
+            </a>
+          </div>
+
+          <h2 class="flashcard-question">{{ card.question }}</h2>
+
+          <div class="flashcard-front-actions">
+            <button type="button" class="btn btn--primary" (click)="flipCard()">
+              Reveal 60-second spoken answer (Space)
+            </button>
+          </div>
+        </section>
+
+        <section
+          class="surface-card flashcard-face flashcard-face--back"
+          [attr.aria-hidden]="!flipped()"
+          [attr.inert]="!flipped() ? '' : null"
+        >
+          <div class="flashcard-meta">
+            <span class="chip chip--accent">60-second spoken answer</span>
+            <a class="chip flash-guide-link" [routerLink]="['/notes', card.noteSlug]">
+              Open source guide
+            </a>
+          </div>
+
+          <div class="prose-body flashcard-answer" [innerHTML]="card.spokenHtml | safeHtml"></div>
+
+          @if (card.deepDiveHtml || card.followUpHtml) {
+            <div class="flashcard-extra-controls">
+              @if (card.deepDiveHtml) {
+                <button
+                  type="button"
+                  class="btn btn--quiet"
+                  [attr.aria-expanded]="showDeepDive()"
+                  (click)="showDeepDive.set(!showDeepDive())"
+                >
+                  {{ showDeepDive() ? 'Hide deep dive' : 'Show deep dive' }}
+                </button>
+              }
+              @if (card.followUpHtml) {
+                <button
+                  type="button"
+                  class="btn btn--quiet"
+                  [attr.aria-expanded]="showFollowUp()"
+                  (click)="showFollowUp.set(!showFollowUp())"
+                >
+                  {{ showFollowUp() ? 'Hide follow-up' : 'Show Staff follow-up' }}
+                </button>
+              }
+            </div>
+
+            @if (showDeepDive() && card.deepDiveHtml) {
+              <div class="flashcard-deep">
+                <div class="prose-body" [innerHTML]="card.deepDiveHtml | safeHtml"></div>
+              </div>
+            }
+
+            @if (showFollowUp() && card.followUpHtml) {
+              <div class="flashcard-deep">
+                <div class="prose-body" [innerHTML]="card.followUpHtml | safeHtml"></div>
+              </div>
+            }
+          }
+
+          <div class="flashcard-front-actions">
+            <button type="button" class="btn btn--quiet" (click)="flipCard()">
+              Show prompt front
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="session-controls">
+      <div class="session-nav-group">
+        <button
+          type="button"
+          class="btn"
+          [disabled]="cardIndex() === 0"
+          (click)="previousCard()"
+        >
+          <app-icon name="chevron-left" [size]="16" />
+          <span>Back</span>
+        </button>
+        <button type="button" class="btn btn--quiet" (click)="skipCard()">Skip</button>
+      </div>
+
+      <div class="session-rating-group" role="group" aria-label="Rate answer confidence">
+        <button
+          type="button"
+          class="btn rate-btn rate-btn--missed"
+          [disabled]="!flipped()"
+          (click)="rateCard('missed')"
+        >
+          <span>Missed (1)</span>
+        </button>
+        <button
+          type="button"
+          class="btn rate-btn rate-btn--unsure"
+          [disabled]="!flipped()"
+          (click)="rateCard('unsure')"
+        >
+          <span>Unsure (2)</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn--primary rate-btn"
+          [disabled]="!flipped()"
+          (click)="rateCard('got-it')"
+        >
+          <span>Got it (3)</span>
+        </button>
+      </div>
+    </div>
+  } @else {
+    <section class="surface-card summary-card" aria-label="Session summary">
+      <div class="summary-top">
+        <svg
+          class="mastery-ring"
+          width="96"
+          height="96"
+          viewBox="0 0 96 96"
+          role="img"
+          [attr.aria-label]="'Accuracy: ' + summaryStats().accuracy + '%'"
+        >
+          <circle class="mastery-ring__track" cx="48" cy="48" r="40" />
+          <circle
+            class="mastery-ring__fill"
+            cx="48"
+            cy="48"
+            r="40"
+            [attr.stroke-dashoffset]="summaryRingOffset()"
+          />
+        </svg>
+
+        <div>
+          <h1>Session complete</h1>
+          <p class="num summary-big">
+            {{ summaryStats().accuracy }}% ready ({{ summaryStats().gotIt }} Got it,
+            {{ summaryStats().unsure }} Unsure, {{ summaryStats().missed }} Missed out of
+            {{ summaryStats().total }} rated)
+          </p>
+        </div>
+      </div>
+
+      @if (summaryStats().moduleBreakdown.length > 0) {
+        <div class="summary-breakdown">
+          <h2>By module</h2>
+          <ul class="summary-mod-list">
+            @for (m of summaryStats().moduleBreakdown; track m.slug) {
+              <li>
+                <span>{{ m.label }}</span>
+                <span class="num">{{ m.gotIt }} / {{ m.total }} strong</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (summaryStats().missedEntries.length > 0) {
+        <div class="summary-missed">
+          <h2>Guides to review</h2>
+          <ul class="summary-mod-list">
+            @for (entry of summaryStats().missedEntries; track entry.question.id) {
+              <li>
+                <span>{{ entry.question.question }}</span>
+                <a class="chip" [routerLink]="['/notes', entry.question.noteSlug]">
+                  {{ entry.question.noteTitle }}
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="summary-actions">
+        @if (summaryStats().missedEntries.length > 0) {
+          <button type="button" class="btn btn--primary" (click)="retryMissedCards()">
+            Retry missed ({{ summaryStats().missedEntries.length }})
+          </button>
+        }
+        <button type="button" class="btn" (click)="backToSetup()">New flashcard setup</button>
+        <a class="btn" routerLink="/">Back to dashboard</a>
+      </div>
+    </section>
+  }
+</div>

@@ -1,0 +1,233 @@
+.quiz-wrap {
+  display: grid;
+  gap: var(--space-lg);
+  max-width: 880px;
+  margin-inline: auto;
+}
+
+.quiz-skel {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.quiz-skel__short {
+  width: 35%;
+}
+
+.quiz-subtitle,
+.setup-pool-count,
+.results-big {
+  margin-top: var(--space-2xs);
+  color: var(--color-muted);
+}
+
+.history-card,
+.quiz-card,
+.results-card {
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.setup-block__head,
+.quiz-topbar,
+.setup-actions,
+.quiz-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.segmented-row,
+.quiz-card__meta,
+.quiz-feedback__head,
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.quiz-progress {
+  flex: 1;
+  min-width: 180px;
+  max-width: 340px;
+  display: grid;
+  gap: var(--space-3xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.quiz-clocks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.quiz-clocks span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+}
+
+.quiz-card__prompt {
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  line-height: 1.35;
+}
+
+.quiz-options {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.quiz-option {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .quiz-option:hover:not(:disabled) {
+    background: var(--color-paper-3);
+    border-color: var(--color-muted);
+  }
+}
+
+.quiz-option--selected {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-ink);
+  border-color: var(--color-accent);
+}
+
+.quiz-option--correct {
+  background: var(--color-success-soft);
+  color: var(--color-success-ink);
+  border-color: var(--color-success);
+}
+
+.quiz-option--wrong {
+  background: var(--color-error-soft);
+  color: var(--color-error-ink);
+  border-color: var(--color-error);
+}
+
+.quiz-option__letter {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-xs);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: var(--text-xs);
+  flex-shrink: 0;
+}
+
+.quiz-feedback {
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.quiz-source-link {
+  text-decoration: none;
+}
+
+.trend-chart-wrap {
+  overflow-x: auto;
+}
+
+.trend-svg {
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+}
+
+.trend-axis {
+  stroke: var(--color-rule);
+  stroke-width: 1;
+}
+
+.trend-label {
+  fill: var(--color-muted);
+  font-size: 10px;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trend-point {
+  fill: var(--color-accent);
+  stroke: var(--color-paper-2);
+  stroke-width: 2;
+}
+
+.history-table-wrap {
+  overflow-x: auto;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.history-table th,
+.history-table td {
+  text-align: left;
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.results-section {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.missed-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.missed-review-item {
+  padding-top: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.missed-choice {
+  color: var(--color-error-ink);
+  font-size: var(--text-sm);
+}
+
+.correct-choice {
+  color: var(--color-success-ink);
+  font-size: var(--text-sm);
+}
