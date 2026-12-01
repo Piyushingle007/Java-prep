@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -36,7 +38,7 @@ export interface TrackDayGroup {
   templateUrl: './study-plan.page.html',
   styleUrl: './study-plan.page.scss',
 })
-export class StudyPlanPage implements OnInit {
+export class StudyPlanPage implements OnInit, OnDestroy {
   protected readonly content = inject(ContentDataService);
   protected readonly store = inject(StudyStoreService);
   private readonly shell = inject(ShellUiService);
@@ -51,6 +53,8 @@ export class StudyPlanPage implements OnInit {
   readonly error = signal<string | null>(null);
   readonly checklistQuery = signal<string>('');
   readonly uncheckedOnly = signal<boolean>(false);
+  private readonly renderedChecklistLimit = signal<number>(12);
+  private checklistStreamRafId: number | null = null;
 
   readonly activeTab = computed<PlanTab>(() => {
     const raw = this.queryParamMap()?.get('tab');
@@ -162,13 +166,61 @@ export class StudyPlanPage implements OnInit {
     return result;
   });
 
+  readonly visibleChecklistGuides = computed<CoverageChecklistGuide[]>(() => {
+    const all = this.filteredChecklistGuides();
+    if (this.checklistQuery().trim() || this.uncheckedOnly()) {
+      return all;
+    }
+    return all.slice(0, this.renderedChecklistLimit());
+  });
+
   constructor() {
     this.shell.setNavigationContext([{ label: 'Study plan', route: null }]);
     this.titleService.setTitle('Study Plan & Coverage — Core Java Interview Studio');
+
+    effect(() => {
+      const tab = this.activeTab();
+      const total = this.filteredChecklistGuides().length;
+      if (tab === 'checklist' && total > 0) {
+        this.startChecklistStream(total);
+      } else {
+        this.cancelChecklistStream();
+      }
+    });
   }
 
   ngOnInit(): void {
     this.loadBundle();
+  }
+
+  ngOnDestroy(): void {
+    this.cancelChecklistStream();
+  }
+
+  private cancelChecklistStream(): void {
+    if (this.checklistStreamRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.checklistStreamRafId);
+      this.checklistStreamRafId = null;
+    }
+  }
+
+  private startChecklistStream(total: number): void {
+    if (this.renderedChecklistLimit() >= total) return;
+    this.cancelChecklistStream();
+    if (typeof requestAnimationFrame !== 'function') {
+      this.renderedChecklistLimit.set(Number.MAX_SAFE_INTEGER);
+      return;
+    }
+    const step = () => {
+      const next = this.renderedChecklistLimit() + 15;
+      this.renderedChecklistLimit.set(next);
+      if (next >= total) {
+        this.checklistStreamRafId = null;
+        return;
+      }
+      this.checklistStreamRafId = requestAnimationFrame(step);
+    };
+    this.checklistStreamRafId = requestAnimationFrame(step);
   }
 
   loadBundle(): void {

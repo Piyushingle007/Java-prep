@@ -9,6 +9,7 @@ import {
   SearchIndexBundle,
   StudyPlanBundle,
 } from '../models/study.models';
+import { StudySearchEngine } from '../../shared/components/search-palette/search-engine';
 
 @Injectable({ providedIn: 'root' })
 export class ContentDataService {
@@ -25,6 +26,7 @@ export class ContentDataService {
   private studyPlanPromise: Promise<StudyPlanBundle> | null = null;
   private examplesPromise: Promise<JavaExample[]> | null = null;
   private searchIndexPromise: Promise<SearchIndexBundle> | null = null;
+  private searchEnginePromise: Promise<StudySearchEngine> | null = null;
 
   constructor() {
     this.loadManifest().catch(() => undefined);
@@ -177,5 +179,17 @@ export class ContentDataService {
       );
     }
     return this.searchIndexPromise;
+  }
+
+  loadSearchEngine(): Promise<StudySearchEngine> {
+    if (!this.searchEnginePromise) {
+      this.searchEnginePromise = this.loadSearchIndex()
+        .then((bundle) => new StudySearchEngine(bundle))
+        .catch((err: unknown) => {
+          this.searchEnginePromise = null;
+          throw err;
+        });
+    }
+    return this.searchEnginePromise;
   }
 }

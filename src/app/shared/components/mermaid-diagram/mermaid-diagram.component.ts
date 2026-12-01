@@ -16,6 +16,7 @@ import { IconComponent } from '../icon/icon.component';
 
 // Serialize Mermaid initialization & DOM measurement so parallel diagrams never collide on SVG sizing.
 let mermaidRenderQueue: Promise<void> = Promise.resolve();
+let initializedMermaidDark: boolean | null = null;
 
 function enqueueMermaidRender<T>(task: () => Promise<T>): Promise<T> {
   const run = mermaidRenderQueue.then(task, task);
@@ -326,12 +327,10 @@ export class MermaidDiagramComponent implements OnDestroy {
     this.prefersDarkMedia?.addEventListener('change', this.mediaListener);
 
     effect(() => {
-      // Re-render cleanly whenever code, theme mode, custom theme, or accent palette changes
+      // Re-render only when diagram source or resolved dark/light mode changes
       const activeCode = this.code();
       const dark = this.isDark();
-      const accent = this.store.settings().accent;
-      const custom = this.store.activeCustomTheme();
-      if (activeCode || dark || accent || custom) {
+      if (activeCode) {
         void this.renderDiagram(activeCode, dark);
       }
     });
@@ -358,12 +357,15 @@ export class MermaidDiagramComponent implements OnDestroy {
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         const mermaidMod = await import('mermaid');
         const mermaid = mermaidMod.default;
-        mermaid.initialize({
-          startOnLoad: false,
-          securityLevel: 'loose',
-          theme: dark ? 'dark' : 'neutral',
-          fontFamily: 'Rethink Sans, system-ui, sans-serif',
-        });
+        if (initializedMermaidDark !== dark) {
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'loose',
+            theme: dark ? 'dark' : 'neutral',
+            fontFamily: 'Rethink Sans, system-ui, sans-serif',
+          });
+          initializedMermaidDark = dark;
+        }
         this.renderCount++;
         const renderId = `mmd-${this.id().replace(/[^a-zA-Z0-9_-]/g, '')}-${this.renderCount}`;
         const result = await mermaid.render(renderId, src);

@@ -88,7 +88,15 @@
             {{ grp.moduleNumber }} {{ grp.moduleTitle }}
           </button>
         }
-        @if (filteredCheatSheets().length > 0) {
+        @if (b.cheatSheets.length > 0 && moduleFilter() === 'all' && !query()) {
+          <button
+            type="button"
+            class="btn btn--quiet rev-jump-btn"
+            (click)="jumpToSection('rev-cheat-sheets')"
+          >
+            Cheat sheets
+          </button>
+        } @else if (filteredCheatSheets().length > 0) {
           <button
             type="button"
             class="btn btn--quiet rev-jump-btn"
@@ -97,7 +105,15 @@
             Cheat sheets
           </button>
         }
-        @if (filteredGotchas().length > 0) {
+        @if (b.topGotchasItems.length > 0 && moduleFilter() === 'all' && !query()) {
+          <button
+            type="button"
+            class="btn btn--quiet rev-jump-btn"
+            (click)="jumpToSection('rev-top-gotchas')"
+          >
+            Top 50 gotchas
+          </button>
+        } @else if (filteredGotchas().length > 0) {
           <button
             type="button"
             class="btn btn--quiet rev-jump-btn"
@@ -129,7 +145,7 @@
         </div>
       </div>
     } @else {
-      @for (grp of groupedBoxes(); track grp.moduleSlug) {
+      @for (grp of visibleGroupedBoxes(); track grp.moduleSlug) {
         <section [id]="'rev-mod-' + grp.moduleNumber" class="rev-section">
           <h2 class="rev-section__title">
             Module {{ grp.moduleNumber }}: {{ grp.moduleTitle }}
@@ -166,9 +182,9 @@
                   <ol class="revision-box__checklist">
                     @for (item of box.checklistItems; track item.id) {
                       <li>
-                        <strong>{{ item.title }}</strong>
+                        <strong class="revision-box__item-title">{{ item.title }}</strong>
                         @if (!compactMode() && item.detailHtml) {
-                          <div class="prose-body" [innerHTML]="item.detailHtml | safeHtml"></div>
+                          <div class="revision-box__detail" [innerHTML]="item.detailHtml | safeHtml"></div>
                         }
                       </li>
                     }
@@ -206,7 +222,7 @@
             }
           </div>
         </section>
-      } @else if (b.topGotchasHtml && !query() && moduleFilter() === 'all') {
+      } @else if (b.topGotchasHtml && showFallbackGotchas()) {
         <section id="rev-top-gotchas" class="surface-card rev-card">
           <h2>Top interview gotchas</h2>
           <div class="prose-body" [innerHTML]="b.topGotchasHtml | safeHtml"></div>

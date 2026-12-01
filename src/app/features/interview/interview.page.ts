@@ -20,7 +20,11 @@ import { ShellUiService } from '../../core/services/shell-ui.service';
 import { StudyStoreService } from '../../core/services/study-store.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { SafeHtmlPipe } from '../../shared/pipes/safe-html.pipe';
-import { buildFlashcardDeck, requeueCardInSession } from './interview-engine';
+import {
+  buildFlashcardDeck,
+  countMatchingFlashcards,
+  requeueCardInSession,
+} from './interview-engine';
 
 type SessionPhase = 'setup' | 'active' | 'summary';
 
@@ -82,19 +86,17 @@ export class InterviewPage implements OnInit {
   readonly matchingPoolCount = computed<number>(() => {
     const qs = this.allQuestions();
     if (qs.length === 0) return 0;
-    return buildFlashcardDeck(
+    return countMatchingFlashcards(
       qs,
       {
         moduleSlugs: this.selectedModules(),
         difficulty: this.difficulty(),
         includeRapidFire: this.includeRapidFire(),
         weakOrStarredOnly: this.weakOrStarredOnly(),
-        limit: 'all',
-        shuffle: false,
       },
       this.store.starredSet(),
       this.store.flashcardRatings()
-    ).length;
+    );
   });
 
   readonly currentCard = computed<InterviewQuestion | null>(() => {

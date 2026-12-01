@@ -13,6 +13,40 @@ export interface FlashcardSessionConfig {
   shuffle: boolean;
 }
 
+function matchesFlashcardConfig(
+  q: InterviewQuestion,
+  modSet: ReadonlySet<string>,
+  config: Pick<FlashcardSessionConfig, 'includeRapidFire' | 'difficulty' | 'weakOrStarredOnly'>,
+  starredIds: ReadonlySet<string>,
+  ratings: Readonly<Record<string, FlashcardRecord>>
+): boolean {
+  if (modSet.size > 0 && !modSet.has(q.moduleSlug)) return false;
+  if (!config.includeRapidFire && q.source === 'rapid-fire') return false;
+  if (config.difficulty !== 'All' && q.difficultyTier !== config.difficulty) return false;
+  if (config.weakOrStarredOnly) {
+    const rec = ratings[q.id];
+    const isWeak = rec?.rating === 'missed' || rec?.rating === 'unsure';
+    if (!starredIds.has(q.id) && !isWeak) return false;
+  }
+  return true;
+}
+
+export function countMatchingFlashcards(
+  allQuestions: readonly InterviewQuestion[],
+  config: Pick<FlashcardSessionConfig, 'moduleSlugs' | 'includeRapidFire' | 'difficulty' | 'weakOrStarredOnly'>,
+  starredIds: ReadonlySet<string>,
+  ratings: Readonly<Record<string, FlashcardRecord>>
+): number {
+  const modSet = new Set(config.moduleSlugs);
+  let count = 0;
+  for (const q of allQuestions) {
+    if (matchesFlashcardConfig(q, modSet, config, starredIds, ratings)) {
+      count++;
+    }
+  }
+  return count;
+}
+
 export function buildFlashcardDeck(
   allQuestions: readonly InterviewQuestion[],
   config: FlashcardSessionConfig,
@@ -22,17 +56,9 @@ export function buildFlashcardDeck(
 ): InterviewQuestion[] {
   const modSet = new Set(config.moduleSlugs);
 
-  let pool = allQuestions.filter((q) => {
-    if (modSet.size > 0 && !modSet.has(q.moduleSlug)) return false;
-    if (!config.includeRapidFire && q.source === 'rapid-fire') return false;
-    if (config.difficulty !== 'All' && q.difficultyTier !== config.difficulty) return false;
-    if (config.weakOrStarredOnly) {
-      const rec = ratings[q.id];
-      const isWeak = rec?.rating === 'missed' || rec?.rating === 'unsure';
-      if (!starredIds.has(q.id) && !isWeak) return false;
-    }
-    return true;
-  });
+  let pool = allQuestions.filter((q) =>
+    matchesFlashcardConfig(q, modSet, config, starredIds, ratings)
+  );
 
   if (config.shuffle) {
     const arr = [...pool];
