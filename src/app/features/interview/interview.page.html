@@ -60,7 +60,9 @@
           <span class="setup-field__label">Difficulty tier</span>
           <select class="field-select" [value]="difficulty()" (change)="onDifficultyChange($event)">
             @for (tier of difficulties; track tier) {
-              <option [value]="tier">{{ tier === 'All' ? 'All tiers' : tier }}</option>
+              <option [value]="tier" [selected]="tier === difficulty()">
+                {{ tier === 'All' ? 'All tiers' : tier }}
+              </option>
             }
           </select>
         </label>
@@ -304,12 +306,17 @@
           role="img"
           [attr.aria-label]="'Accuracy: ' + summaryStats().accuracy + '%'"
         >
-          <circle class="mastery-ring__track" cx="48" cy="48" r="40" />
+          <circle class="mastery-ring__track" cx="48" cy="48" r="40" fill="none" stroke="currentColor" stroke-width="8" />
           <circle
             class="mastery-ring__fill"
             cx="48"
             cy="48"
             r="40"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="8"
+            stroke-dasharray="251.33"
+            stroke-linecap="round"
             [attr.stroke-dashoffset]="summaryRingOffset()"
           />
         </svg>

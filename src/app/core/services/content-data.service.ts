@@ -19,6 +19,7 @@ export class ContentDataService {
   private manifestPromise: Promise<ContentManifest> | null = null;
   private readonly noteCache = new Map<string, Promise<NoteDetail>>();
   private readonly metaCache = new Map<string, Promise<MetaDocDetail>>();
+  private readonly exampleCache = new Map<string, Promise<JavaExample>>();
   private questionsPromise: Promise<InterviewQuestion[]> | null = null;
   private revisionPromise: Promise<RevisionBundle> | null = null;
   private studyPlanPromise: Promise<StudyPlanBundle> | null = null;
@@ -27,6 +28,24 @@ export class ContentDataService {
 
   constructor() {
     this.loadManifest().catch(() => undefined);
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      try {
+        const basePath = new URL(document.baseURI).pathname.replace(/\/$/, '');
+        const relPath = window.location.pathname.startsWith(basePath)
+          ? window.location.pathname.slice(basePath.length)
+          : window.location.pathname;
+        const noteMatch = /^\/notes\/([^/?#]+)/.exec(relPath);
+        if (noteMatch?.[1]) {
+          this.loadNote(decodeURIComponent(noteMatch[1])).catch(() => undefined);
+        }
+        const metaMatch = /^\/meta\/([^/?#]+)/.exec(relPath);
+        if (metaMatch?.[1]) {
+          this.loadMeta(decodeURIComponent(metaMatch[1])).catch(() => undefined);
+        }
+      } catch {
+        // Ignore malformed URLs in synthetic environments
+      }
+    }
   }
 
   private resolveAssetUrl(relativePath: string): string {
@@ -135,6 +154,17 @@ export class ContentDataService {
       );
     }
     return this.examplesPromise;
+  }
+
+  loadExample(slug: string): Promise<JavaExample> {
+    const cached = this.exampleCache.get(slug);
+    if (cached) return cached;
+    const p = this.fetchJson<JavaExample>(`data/examples/${slug}.json`).catch((err: unknown) => {
+      this.exampleCache.delete(slug);
+      throw err;
+    });
+    this.exampleCache.set(slug, p);
+    return p;
   }
 
   loadSearchIndex(): Promise<SearchIndexBundle> {

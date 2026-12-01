@@ -41,10 +41,13 @@ export class ExamplesPage implements OnInit {
   readonly moduleFilter = signal<string>('all');
   readonly pinnedOnly = signal<boolean>(false);
   readonly copiedCmdId = signal<string | null>(null);
+  readonly selectedExampleDetail = signal<JavaExample | null>(null);
 
   readonly selectedExample = computed<JavaExample | null>(() => {
     const s = this.slug();
     if (!s) return null;
+    const detail = this.selectedExampleDetail();
+    if (detail && (detail.slug === s || detail.id === s)) return detail;
     return this.examples().find((ex) => ex.slug === s || ex.id === s) ?? null;
   });
 
@@ -78,7 +81,18 @@ export class ExamplesPage implements OnInit {
           { label: sel.className, route: null },
         ]);
         this.titleService.setTitle(`${sel.className} — Runnable Java Examples`);
+        if (!sel.code) {
+          this.content
+            .loadExample(sel.slug)
+            .then((full) => {
+              if (this.slug() === full.slug || this.slug() === full.id) {
+                this.selectedExampleDetail.set(full);
+              }
+            })
+            .catch(() => undefined);
+        }
       } else {
+        this.selectedExampleDetail.set(null);
         this.shell.setNavigationContext([{ label: 'Java examples', route: null }]);
         this.titleService.setTitle('Runnable Java Examples — Core Java Interview Studio');
       }

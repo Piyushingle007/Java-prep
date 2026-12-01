@@ -40,7 +40,7 @@ import { IconComponent } from '../icon/icon.component';
             </div>
 
             @if (isOpen) {
-              <div [id]="'sol-' + item.id" class="surface-well puzzle-card__solution prose-body">
+              <div [id]="'sol-' + item.id" class="puzzle-card__solution prose-body">
                 <div [innerHTML]="item.solutionHtml | safeHtml"></div>
               </div>
             }
@@ -69,10 +69,18 @@ import { IconComponent } from '../icon/icon.component';
       }
       .puzzle-list {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--space-md);
       }
       .puzzle-card {
+        min-width: 0;
+        max-width: 100%;
         padding: var(--space-lg);
+      }
+      .puzzle-card__prompt,
+      .puzzle-card__solution {
+        min-width: 0;
+        max-width: 100%;
       }
       .puzzle-card__title {
         margin-bottom: var(--space-sm);
@@ -82,7 +90,8 @@ import { IconComponent } from '../icon/icon.component';
       }
       .puzzle-card__solution {
         margin-top: var(--space-md);
-        padding: var(--space-md);
+        padding-top: var(--space-md);
+        border-top: var(--rule-hair) solid var(--color-rule);
       }
     `,
   ],

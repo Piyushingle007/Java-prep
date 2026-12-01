@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   OnDestroy,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -14,6 +13,57 @@ import {
 import { StudyStoreService } from '../../../core/services/study-store.service';
 import { SafeHtmlPipe } from '../../pipes/safe-html.pipe';
 import { IconComponent } from '../icon/icon.component';
+
+// Serialize Mermaid initialization & DOM measurement so parallel diagrams never collide on SVG sizing.
+let mermaidRenderQueue: Promise<void> = Promise.resolve();
+
+function enqueueMermaidRender<T>(task: () => Promise<T>): Promise<T> {
+  const run = mermaidRenderQueue.then(task, task);
+  mermaidRenderQueue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
+
+function normalizeCollapsedViewBox(svg: string): string {
+  if (!svg.includes('viewBox="-8 -8 16 16"')) {
+    return svg;
+  }
+  // Fallback when an SVG engine stubs getBBox() as 0x0: recover bounds from layout transforms.
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const trRegex = /transform="translate\(\s*([-.\d]+)[,\s]+([-.\d]+)\s*\)"/g;
+  for (const m of svg.matchAll(trRegex)) {
+    const tx = parseFloat(m[1]);
+    const ty = parseFloat(m[2]);
+    if (!Number.isFinite(tx) || !Number.isFinite(ty)) continue;
+    minX = Math.min(minX, tx - 90);
+    maxX = Math.max(maxX, tx + 90);
+    minY = Math.min(minY, ty - 50);
+    maxY = Math.max(maxY, ty + 50);
+  }
+  const pathNumRegex = /[ML]\s*([-.\d]+)[,\s]+([-.\d]+)/g;
+  for (const m of svg.matchAll(pathNumRegex)) {
+    const px = parseFloat(m[1]);
+    const py = parseFloat(m[2]);
+    if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+    minX = Math.min(minX, px - 24);
+    maxX = Math.max(maxX, px + 24);
+    minY = Math.min(minY, py - 24);
+    maxY = Math.max(maxY, py + 24);
+  }
+  if (!Number.isFinite(minX) || maxX <= minX || maxY <= minY) {
+    return svg;
+  }
+  const w = Math.ceil(maxX - minX);
+  const h = Math.ceil(maxY - minY);
+  return svg
+    .replace('viewBox="-8 -8 16 16"', `viewBox="${Math.floor(minX)} ${Math.floor(minY)} ${w} ${h}"`)
+    .replace(/style="max-width:\s*16px;"/, `style="max-width: ${w}px;"`);
+}
 
 @Component({
   selector: 'app-mermaid-diagram',
@@ -28,11 +78,12 @@ import { IconComponent } from '../icon/icon.component';
           <button
             type="button"
             class="btn btn--quiet mermaid-card__btn"
-            aria-label="Open diagram in fullscreen pan and zoom viewer"
+            title="Expand diagram fullscreen"
             (click)="openModal()"
           >
             <app-icon name="expand" [size]="14" />
             <span>Expand</span>
+            <span class="visually-hidden"> diagram</span>
           </button>
         }
       </figcaption>
@@ -49,12 +100,6 @@ import { IconComponent } from '../icon/icon.component';
       } @else {
         <div
           class="mermaid-card__viewport"
-          tabindex="0"
-          role="button"
-          aria-label="Click to inspect diagram fullscreen"
-          (click)="openModal()"
-          (keydown.enter)="openModal()"
-          (keydown.space)="$event.preventDefault(); openModal()"
           [innerHTML]="svgHtml() | safeHtml"
         ></div>
       }
@@ -81,9 +126,10 @@ import { IconComponent } from '../icon/icon.component';
               <app-icon name="reset" [size]="15" />
               <span>Reset</span>
             </button>
-            <button type="button" class="btn" aria-label="Close diagram modal" (click)="closeModal()">
+            <button type="button" class="btn" (click)="closeModal()">
               <app-icon name="close" [size]="16" />
               <span>Close</span>
+              <span class="visually-hidden"> diagram modal</span>
             </button>
           </div>
         </div>
@@ -142,7 +188,11 @@ import { IconComponent } from '../icon/icon.component';
         overflow-x: auto;
         cursor: zoom-in;
         display: flex;
-        justify-content: center;
+        justify-content: safe center;
+      }
+      .mermaid-card__viewport :is(svg) {
+        max-width: 100%;
+        height: auto;
       }
       .mermaid-card__viewport:focus-visible {
         outline: 2px solid var(--color-focus);
@@ -247,6 +297,7 @@ export class MermaidDiagramComponent implements OnDestroy {
     typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   private readonly systemDark = signal<boolean>(this.prefersDarkMedia?.matches ?? false);
   private renderCount = 0;
+  private latestToken = 0;
   private dragging = false;
   private dragStartX = 0;
   private dragStartY = 0;
@@ -270,17 +321,13 @@ export class MermaidDiagramComponent implements OnDestroy {
   constructor() {
     this.prefersDarkMedia?.addEventListener('change', this.mediaListener);
 
-    afterNextRender(() => {
-      void this.renderDiagram();
-    });
-
     effect(() => {
       // Re-render cleanly whenever code, theme mode, or accent palette changes
       const activeCode = this.code();
       const dark = this.isDark();
       const accent = this.store.settings().accent;
       if (activeCode || dark || accent) {
-        void this.renderDiagram();
+        void this.renderDiagram(activeCode, dark);
       }
     });
 
@@ -297,27 +344,33 @@ export class MermaidDiagramComponent implements OnDestroy {
     this.prefersDarkMedia?.removeEventListener('change', this.mediaListener);
   }
 
-  private async renderDiagram(): Promise<void> {
-    if (typeof document === 'undefined') return;
-    const src = this.code();
-    if (!src.trim()) return;
+  private async renderDiagram(src: string, dark: boolean): Promise<void> {
+    if (typeof document === 'undefined' || !src.trim()) return;
+    const token = ++this.latestToken;
     this.renderError.set(false);
     try {
-      const mermaidMod = await import('mermaid');
-      const mermaid = mermaidMod.default;
-      const dark = this.isDark();
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: 'loose',
-        theme: dark ? 'dark' : 'neutral',
-        fontFamily: 'Rethink Sans, system-ui, sans-serif',
+      const svg = await enqueueMermaidRender(async () => {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const mermaidMod = await import('mermaid');
+        const mermaid = mermaidMod.default;
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'loose',
+          theme: dark ? 'dark' : 'neutral',
+          fontFamily: 'Rethink Sans, system-ui, sans-serif',
+        });
+        this.renderCount++;
+        const renderId = `mmd-${this.id().replace(/[^a-zA-Z0-9_-]/g, '')}-${this.renderCount}`;
+        const result = await mermaid.render(renderId, src);
+        return normalizeCollapsedViewBox(result.svg);
       });
-      this.renderCount++;
-      const renderId = `mmd-${this.id().replace(/[^a-zA-Z0-9_-]/g, '')}-${this.renderCount}`;
-      const { svg } = await mermaid.render(renderId, src);
-      this.svgHtml.set(svg);
+      if (token === this.latestToken) {
+        this.svgHtml.set(svg);
+      }
     } catch {
-      this.renderError.set(true);
+      if (token === this.latestToken) {
+        this.renderError.set(true);
+      }
     }
   }
 

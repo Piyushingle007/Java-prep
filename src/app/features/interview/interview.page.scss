@@ -103,10 +103,32 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+  transition: visibility 0s linear 120ms;
+}
+
+.flashcard-face--front {
+  transform: rotateY(0deg);
+  z-index: 2;
+  visibility: visible;
 }
 
 .flashcard-face--back {
   transform: rotateY(180deg);
+  z-index: 1;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.flashcard-scene--flipped .flashcard-face--front {
+  z-index: 1;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.flashcard-scene--flipped .flashcard-face--back {
+  z-index: 2;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .flash-guide-link {

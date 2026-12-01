@@ -49,6 +49,19 @@ function countWords(text) {
     .filter(Boolean).length;
 }
 
+function cleanTocText(text) {
+  return String(text || '')
+    .replace(/\$([^$]+)\$/g, (_, expr) =>
+      expr
+        .replace(/\\times/g, 'x')
+        .replace(/\\to/g, '->')
+        .replace(/\\log/g, 'log')
+        .replace(/\\/g, '')
+    )
+    .replace(/`([^`]+)`/g, '$1')
+    .trim();
+}
+
 function expandFileNumbers(raw, notesByNumber) {
   const slugs = new Set();
   const s = String(raw || '');
@@ -152,7 +165,7 @@ function parseExamples(highlighter, notesByNumber, notesBySlug) {
 
     const highlightedHtml = highlighter.codeToHtml(code, {
       lang: 'java',
-      themes: { light: 'github-light', dark: 'github-dark' },
+      themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
       defaultColor: false,
     });
 
@@ -342,7 +355,7 @@ function parseStudyPlanAndChecklist(notesByNumber, notesBySlug, linkContext) {
 async function main() {
   const startMs = Date.now();
   const highlighter = await createHighlighter({
-    themes: ['github-light', 'github-dark'],
+    themes: ['github-light-high-contrast', 'github-dark-high-contrast'],
     langs: ['java', 'bash', 'shell', 'json', 'yaml', 'xml', 'sql', 'text', 'properties'],
   });
 
@@ -350,7 +363,7 @@ async function main() {
     const safeLang = highlighter.getLoadedLanguages().includes(lang) ? lang : 'text';
     return highlighter.codeToHtml(code, {
       lang: safeLang,
-      themes: { light: 'github-light', dark: 'github-dark' },
+      themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
       defaultColor: false,
     });
   };
@@ -875,7 +888,7 @@ async function main() {
 
     const noteDetail = {
       meta: noteMeta,
-      toc,
+      toc: toc.map((item) => ({ ...item, text: cleanTocText(item.text) })),
       bodyBlocks,
       questions: noteQuestions,
       puzzles: notePuzzles,
@@ -1004,8 +1017,8 @@ async function main() {
       totalChecklistItems,
     },
     modules,
-    notes: noteMetas,
-    metaDocs: metaDocSummaries,
+    notes: noteMetas.map((n) => ({ ...n, headings: [] })),
+    metaDocs: metaDocSummaries.map((m) => ({ ...m, headings: [] })),
     warnings: allWarnings,
   };
 
@@ -1035,11 +1048,21 @@ async function main() {
     topGotchasItems: file72TopGotchasItems,
   };
 
+  mkdirSync(join(OUT_DIR, 'examples'), { recursive: true });
+  for (const ex of examples) {
+    writeFileSync(join(OUT_DIR, 'examples', `${ex.slug}.json`), JSON.stringify(ex));
+  }
+  const examplesCatalog = examples.map((ex) => ({
+    ...ex,
+    code: '',
+    highlightedHtml: '',
+  }));
+
   writeFileSync(join(OUT_DIR, 'manifest.json'), JSON.stringify(manifest));
   writeFileSync(join(OUT_DIR, 'questions.json'), JSON.stringify(allQuestions));
   writeFileSync(join(OUT_DIR, 'revision.json'), JSON.stringify(revisionBundle));
   writeFileSync(join(OUT_DIR, 'study-plan.json'), JSON.stringify(studyPlanBundle));
-  writeFileSync(join(OUT_DIR, 'examples.json'), JSON.stringify(examples));
+  writeFileSync(join(OUT_DIR, 'examples.json'), JSON.stringify(examplesCatalog));
   writeFileSync(join(OUT_DIR, 'search-index.json'), JSON.stringify(searchIndex));
 
   const elapsed = Date.now() - startMs;

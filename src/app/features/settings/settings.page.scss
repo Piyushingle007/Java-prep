@@ -1,5 +1,7 @@
 .set-wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-lg);
   max-width: 820px;
 }
@@ -14,6 +16,8 @@
 .set-section {
   padding: var(--space-lg);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-lg);
 }
 
@@ -23,12 +27,15 @@
   justify-content: space-between;
   gap: var(--space-md);
   flex-wrap: wrap;
+  min-width: 0;
   padding-top: var(--space-md);
   border-top: var(--rule-hair) solid var(--color-rule);
 }
 
 .set-row--stack {
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
   align-items: stretch;
 }
 
@@ -42,6 +49,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .swatch-btn--active {
@@ -58,6 +67,30 @@
   color: var(--color-accent-ink);
   border: var(--rule-hair) solid var(--color-rule);
   flex-shrink: 0;
+}
+
+.swatch-chip[data-theme="teal"] {
+  background: var(--swatch-teal);
+}
+
+.swatch-chip[data-theme="indigo"] {
+  background: var(--swatch-indigo);
+}
+
+.swatch-chip[data-theme="cobalt"] {
+  background: var(--swatch-cobalt);
+}
+
+.swatch-chip[data-theme="emerald"] {
+  background: var(--swatch-emerald);
+}
+
+.swatch-chip[data-theme="amber"] {
+  background: var(--swatch-amber);
+}
+
+.swatch-chip[data-theme="plum"] {
+  background: var(--swatch-plum);
 }
 
 .set-toggles {
@@ -80,7 +113,7 @@
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .import-feedback--success {

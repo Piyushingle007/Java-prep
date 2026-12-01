@@ -39,6 +39,10 @@ async function main() {
 
   const exampleSlugs = new Set(examples.map((e) => e.slug));
   if (exampleSlugs.size !== examples.length) errors.push('Duplicate example slugs detected');
+  for (const e of examples) {
+    const exFile = join(OUT_DIR, 'examples', `${e.slug}.json`);
+    if (!existsSync(exFile)) errors.push(`Missing example JSON chunk: ${exFile}`);
+  }
 
   // Verify zero unresolved internal links in emitted HTML
   const validRoutePrefixes = ['/notes/', '/meta/', '/examples', '/study-plan'];

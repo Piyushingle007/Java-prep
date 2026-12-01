@@ -459,26 +459,42 @@ export function renderMarkdownWithMathAndLinks(md, { sourceFileRel, linkContext,
   // Step 3: protect display math $$...$$
   protectedText = protectedText.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
     const idx = mathTokens.length;
+    const raw = expr.trim();
     let rendered;
     try {
-      rendered = katex.renderToString(expr.trim(), { displayMode: true, throwOnError: false, strict: false });
+      rendered = katex.renderToString(raw, {
+        displayMode: true,
+        output: 'html',
+        throwOnError: false,
+        strict: false,
+      });
     } catch {
-      rendered = `<pre class="math-fallback">${escapeHtml(expr.trim())}</pre>`;
+      rendered = `<pre class="math-fallback">${escapeHtml(raw)}</pre>`;
     }
-    mathTokens.push(`<div class="math-display">${rendered}</div>`);
+    mathTokens.push(
+      `<div class="math-display" tabindex="0" role="math" aria-label="${escapeHtml(raw)}"><span aria-hidden="true">${rendered}</span></div>`
+    );
     return `@@MATH_TOKEN_${idx}@@`;
   });
 
   // Step 4: protect inline math $...$ (Pandoc spacing rule: opening $ followed by non-space, closing $ preceded by non-space & not followed by digit)
   protectedText = protectedText.replace(/(?<!\\)\$(?!\$)(\S[^\n$]*?\S|\S)(?<!\\)\$(?!\d)/g, (_, expr) => {
     const idx = mathTokens.length;
+    const raw = expr.trim();
     let rendered;
     try {
-      rendered = katex.renderToString(expr.trim(), { displayMode: false, throwOnError: false, strict: false });
+      rendered = katex.renderToString(raw, {
+        displayMode: false,
+        output: 'html',
+        throwOnError: false,
+        strict: false,
+      });
     } catch {
-      rendered = `<code>${escapeHtml(expr.trim())}</code>`;
+      rendered = `<code>${escapeHtml(raw)}</code>`;
     }
-    mathTokens.push(rendered);
+    mathTokens.push(
+      `<span class="math-inline" role="math" aria-label="${escapeHtml(raw)}"><span aria-hidden="true">${rendered}</span></span>`
+    );
     return `@@MATH_TOKEN_${idx}@@`;
   });
 
@@ -541,7 +557,7 @@ export function renderMarkdownWithMathAndLinks(md, { sourceFileRel, linkContext,
         })
         .join('');
       body = `<tbody>${bodyRows}</tbody>`;
-      return `<div class="table-scroll"><table>${header}${body}</table></div>\n`;
+      return `<div class="table-scroll" tabindex="0" aria-label="Scrollable comparison table"><table>${header}${body}</table></div>\n`;
     },
     blockquote({ tokens }) {
       const rawInner = this.parser.parse(tokens);

@@ -150,7 +150,7 @@
     } @else if (activeTab() === 'rounds') {
       <section class="surface-card rounds-card" aria-label="Interview round mapping">
         <h2>Interview round preparation mapping</h2>
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0" aria-label="Interview round preparation mapping table">
           <table class="rounds-table">
             <thead>
               <tr>
@@ -183,7 +183,7 @@
       @if (b.dependencyAscii) {
         <section class="surface-card rounds-card" aria-label="Module dependency map">
           <h2>Topic prerequisite map</h2>
-          <pre class="dependency-ascii"><code>{{ b.dependencyAscii }}</code></pre>
+          <pre class="dependency-ascii" tabindex="0"><code>{{ b.dependencyAscii }}</code></pre>
         </section>
       }
 

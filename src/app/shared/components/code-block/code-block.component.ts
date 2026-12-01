@@ -50,7 +50,7 @@ import { IconComponent } from '../icon/icon.component';
         margin: var(--space-md) 0;
         border: var(--rule-hair) solid var(--color-rule);
         border-radius: var(--radius-card);
-        background: var(--color-code-bg);
+        background: transparent;
         color: var(--color-ink);
         overflow: hidden;
       }
@@ -82,7 +82,7 @@ import { IconComponent } from '../icon/icon.component';
       .code-card__scroll {
         overflow-x: auto;
         position: relative;
-        mask-image: linear-gradient(to right, var(--color-ink) 0%, var(--color-ink) 96%, transparent 100%);
+        background: var(--color-code-bg);
       }
       .code-card--ascii .shiki {
         font-size: 0.8125rem;

@@ -59,9 +59,11 @@
           [value]="moduleFilter()"
           (change)="onModuleChange($event)"
         >
-          <option value="all">All modules and cheat sheets</option>
+          <option value="all" [selected]="moduleFilter() === 'all'">All modules and cheat sheets</option>
           @for (mod of content.manifest()?.modules ?? []; track mod.slug) {
-            <option [value]="mod.slug">Module {{ mod.number }}: {{ mod.shortTitle }}</option>
+            <option [value]="mod.slug" [selected]="mod.slug === moduleFilter()">
+              Module {{ mod.number }}: {{ mod.shortTitle }}
+            </option>
           }
         </select>
 
@@ -149,7 +151,7 @@
                 </div>
 
                 @if (!compactMode() && box.asciiSummary) {
-                  <pre class="revision-box__ascii"><code>{{ box.asciiSummary }}</code></pre>
+                  <pre class="revision-box__ascii" tabindex="0"><code>{{ box.asciiSummary }}</code></pre>
                 }
 
                 @if (box.summaryBullets.length > 0) {

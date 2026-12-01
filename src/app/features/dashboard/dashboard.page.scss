@@ -1,5 +1,7 @@
 .dash-wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-lg);
 }
 
@@ -48,6 +50,8 @@
 .dash-panel {
   padding: var(--space-lg);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-md);
 }
 
@@ -228,6 +232,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-md);
+  margin-top: var(--space-md);
 }
 
 .dash-panel__empty {
@@ -267,4 +272,15 @@
   .dash-focus-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.heatmap-breakdown {
+  font-size: var(--text-sm);
+}
+
+.heatmap-breakdown__summary {
+  color: var(--color-muted);
+  cursor: pointer;
+  font-weight: 600;
+  padding: var(--space-2xs) 0;
 }

@@ -97,7 +97,7 @@ type QaLayer = 'spoken' | 'deep' | 'followup';
                   </div>
                 }
 
-                <div class="surface-well qa-card__answer prose-body">
+                <div class="qa-card__answer prose-body">
                   @switch (activeTab) {
                     @case ('deep') {
                       <div [innerHTML]="(q.deepDiveHtml ?? q.spokenHtml) | safeHtml"></div>
@@ -137,10 +137,18 @@ type QaLayer = 'spoken' | 'deep' | 'followup';
       }
       .qa-list {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--space-sm);
       }
       .qa-card {
+        min-width: 0;
+        max-width: 100%;
         padding: var(--space-md);
+      }
+      .qa-card__body,
+      .qa-card__answer {
+        min-width: 0;
+        max-width: 100%;
       }
       .qa-card__head {
         display: flex;
@@ -198,7 +206,7 @@ type QaLayer = 'spoken' | 'deep' | 'followup';
         background: var(--color-paper);
         color: var(--color-ink-2);
         font-size: var(--text-xs);
-        font-weight: 500;
+        font-weight: 600;
         cursor: pointer;
       }
       .qa-tab[aria-selected="true"] {
@@ -207,7 +215,8 @@ type QaLayer = 'spoken' | 'deep' | 'followup';
         border-color: var(--color-accent);
       }
       .qa-card__answer {
-        padding: var(--space-md);
+        padding-top: var(--space-sm);
+        border-top: var(--rule-hair) solid var(--color-rule);
       }
     `,
   ],

@@ -115,6 +115,7 @@
                     <button
                       type="button"
                       class="toc-link"
+                      [attr.title]="item.text"
                       [class.toc-link--sub]="item.level === 3"
                       [class.toc-link--active]="activeHeadingId() === item.id"
                       (click)="scrollToHeading(item.id)"
@@ -188,11 +189,13 @@
               }
             }
             @case ('mermaid') {
-              @defer (on viewport) {
-                <app-mermaid-diagram [id]="block.id" [code]="block.code" [title]="block.title" />
-              } @placeholder {
-                <div class="skeleton-block"></div>
-              }
+              <div [id]="block.id" class="mermaid-defer-host">
+                @defer (on viewport) {
+                  <app-mermaid-diagram [id]="block.id" [code]="block.code" [title]="block.title" />
+                } @placeholder {
+                  <div class="skeleton-block"></div>
+                }
+              </div>
             }
             @case ('mock-round') {
               <section class="surface-card mock-round-card">
@@ -220,34 +223,40 @@
       </div>
 
       @if (linkedExamples().length > 0) {
-        @defer (on viewport) {
-          <app-example-drawer [examples]="linkedExamples()" />
-        } @placeholder {
-          <div class="skeleton-block"></div>
-        }
+        <div class="examples-defer-host">
+          @defer (on viewport) {
+            <app-example-drawer [examples]="linkedExamples()" />
+          } @placeholder {
+            <div class="skeleton-block"></div>
+          }
+        </div>
       }
 
       @if (n.puzzles.length > 0) {
-        @defer (on viewport) {
-          <app-puzzle-bank [puzzles]="n.puzzles" />
-        } @placeholder {
-          <div class="skeleton-block"></div>
-        }
+        <div class="puzzles-defer-host">
+          @defer (on viewport) {
+            <app-puzzle-bank [puzzles]="n.puzzles" />
+          } @placeholder {
+            <div class="skeleton-block"></div>
+          }
+        </div>
       }
 
       @if (n.questions.length > 0) {
-        @defer (on viewport) {
-          <app-qa-bank [questions]="n.questions" />
-        } @placeholder {
-          <div class="skeleton-block"></div>
-        }
+        <div class="qa-defer-host">
+          @defer (on viewport) {
+            <app-qa-bank [questions]="n.questions" />
+          } @placeholder {
+            <div class="skeleton-block"></div>
+          }
+        </div>
       }
 
       @if (n.revisionBox; as rev) {
         <section id="revision-box" class="surface-well revision-box" aria-label="Revision box">
           <h2>Revision box</h2>
           @if (rev.asciiSummary) {
-            <pre class="revision-box__ascii"><code>{{ rev.asciiSummary }}</code></pre>
+            <pre class="revision-box__ascii" tabindex="0"><code>{{ rev.asciiSummary }}</code></pre>
           }
           @if (rev.summaryBullets.length > 0) {
             <ul class="revision-box__bullets">
@@ -335,6 +344,7 @@
                 <button
                   type="button"
                   class="toc-link"
+                  [attr.title]="item.text"
                   [class.toc-link--sub]="item.level === 3"
                   [class.toc-link--active]="activeHeadingId() === item.id"
                   (click)="scrollToHeading(item.id)"
@@ -353,7 +363,7 @@
     <button
       type="button"
       class="btn btn--primary mobile-toc-fab no-print"
-      aria-label="Open section contents"
+      title="Open section contents"
       (click)="openMobileToc()"
     >
       <app-icon name="list" [size]="17" />

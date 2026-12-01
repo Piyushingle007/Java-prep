@@ -111,12 +111,16 @@
         </div>
       </section>
 
-      <app-code-block
-        [code]="sel.code"
-        [html]="sel.highlightedHtml"
-        lang="java"
-        [filename]="sel.relativePath"
-      />
+      @if (sel.highlightedHtml) {
+        <app-code-block
+          [code]="sel.code"
+          [html]="sel.highlightedHtml"
+          lang="java"
+          [filename]="sel.relativePath"
+        />
+      } @else {
+        <div class="skeleton-block" aria-busy="true"></div>
+      }
     }
 
     <section class="ex-filters" aria-label="Filter Java examples">
@@ -135,9 +139,13 @@
         [value]="moduleFilter()"
         (change)="onModuleChange($event)"
       >
-        <option value="all">All modules ({{ examples().length }})</option>
+        <option value="all" [selected]="moduleFilter() === 'all'">
+          All modules ({{ examples().length }})
+        </option>
         @for (mod of content.manifest()?.modules ?? []; track mod.slug) {
-          <option [value]="mod.slug">Module {{ mod.number }}: {{ mod.shortTitle }}</option>
+          <option [value]="mod.slug" [selected]="mod.slug === moduleFilter()">
+            Module {{ mod.number }}: {{ mod.shortTitle }}
+          </option>
         }
       </select>
 

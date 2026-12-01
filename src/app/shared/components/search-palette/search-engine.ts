@@ -107,13 +107,14 @@ export class StudySearchEngine {
 
     this.noteFuse = new Fuse(index.notes, {
       keys: [
-        { name: 'title', weight: 0.42 },
-        { name: 'tags', weight: 0.22 },
-        { name: 'headingsText', weight: 0.16 },
-        { name: 'termsText', weight: 0.12 },
-        { name: 'snippet', weight: 0.08 },
+        { name: 'title', weight: 0.55 },
+        { name: 'tags', weight: 0.2 },
+        { name: 'headingsText', weight: 0.12 },
+        { name: 'termsText', weight: 0.08 },
+        { name: 'snippet', weight: 0.05 },
       ],
       threshold: 0.34,
+      includeScore: true,
       includeMatches: true,
       ignoreLocation: true,
       minMatchCharLength: 2,
@@ -159,7 +160,19 @@ export class StudySearchEngine {
       return { notes: [], questions: [], examples: [], tags: [], flat: [], totalCount: 0 };
     }
 
-    const noteHits: SearchHit[] = this.noteFuse.search(query, { limit: 6 }).map((res) => {
+    const qLower = query.toLowerCase();
+    const noteResults = this.noteFuse
+      .search(query, { limit: 15 })
+      .sort((a, b) => {
+        const aTitle = a.item.title.toLowerCase();
+        const bTitle = b.item.title.toLowerCase();
+        const aExact = aTitle.startsWith(qLower) ? -0.35 : aTitle.includes(qLower) ? -0.15 : 0;
+        const bExact = bTitle.startsWith(qLower) ? -0.35 : bTitle.includes(qLower) ? -0.15 : 0;
+        return aExact + (a.score ?? 0) - (bExact + (b.score ?? 0));
+      })
+      .slice(0, 6);
+
+    const noteHits: SearchHit[] = noteResults.map((res) => {
       const item = res.item;
       const numStr = String(item.number).padStart(2, '0');
       const titleHtml = `${numStr}. ${highlightMatches(item.title, findFieldIndices(res, 'title'))}`;

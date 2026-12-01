@@ -328,7 +328,9 @@ export class StudyStoreService {
   }
 
   private mutate(updater: (prev: StudyPersistedState) => StudyPersistedState): void {
-    this._state.update((prev) => updater(prev));
+    const next = updater(this._state());
+    this.saveToStorage(next);
+    this._state.set(next);
   }
 
   private recordActivityTick(
@@ -555,6 +557,7 @@ export class StudyStoreService {
         return { ok: false, error: 'JSON does not match the study progress backup schema.' };
       }
       const sanitized = migrateAndSanitizeState(parsed);
+      this.saveToStorage(sanitized);
       this._state.set(sanitized);
       return { ok: true };
     } catch {
@@ -564,9 +567,11 @@ export class StudyStoreService {
 
   resetAllProgress(): void {
     const currentSettings = this._state().settings;
-    this._state.set({
+    const next = {
       ...createDefaultState(),
       settings: currentSettings,
-    });
+    };
+    this.saveToStorage(next);
+    this._state.set(next);
   }
 }

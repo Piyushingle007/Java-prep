@@ -87,7 +87,7 @@
             (change)="onDifficultyChange($event)"
           >
             @for (tier of difficulties; track tier) {
-              <option [value]="tier">
+              <option [value]="tier" [selected]="tier === difficultyFilter()">
                 {{ tier === 'all' ? 'All difficulties' : tier }}
               </option>
             }
@@ -97,9 +97,9 @@
         <label class="filter-field">
           <span class="filter-field__label">Topic tag</span>
           <select class="field-select" [value]="tagFilter()" (change)="onTagChange($event)">
-            <option value="all">All tags</option>
+            <option value="all" [selected]="tagFilter() === 'all'">All tags</option>
             @for (tag of availableTags(); track tag) {
-              <option [value]="tag">{{ tag }}</option>
+              <option [value]="tag" [selected]="tag === tagFilter()">{{ tag }}</option>
             }
           </select>
         </label>
@@ -107,19 +107,19 @@
         <label class="filter-field">
           <span class="filter-field__label">Status</span>
           <select class="field-select" [value]="statusFilter()" (change)="onStatusChange($event)">
-            <option value="all">All guides</option>
-            <option value="not-started">Not started</option>
-            <option value="done">Completed</option>
-            <option value="bookmarked">Bookmarked</option>
+            <option value="all" [selected]="statusFilter() === 'all'">All guides</option>
+            <option value="not-started" [selected]="statusFilter() === 'not-started'">Not started</option>
+            <option value="done" [selected]="statusFilter() === 'done'">Completed</option>
+            <option value="bookmarked" [selected]="statusFilter() === 'bookmarked'">Bookmarked</option>
           </select>
         </label>
 
         <label class="filter-field">
           <span class="filter-field__label">Sort by</span>
           <select class="field-select" [value]="sortOption()" (change)="onSortChange($event)">
-            <option value="order">Guide order</option>
-            <option value="difficulty">Difficulty tier</option>
-            <option value="read-time">Shortest read time</option>
+            <option value="order" [selected]="sortOption() === 'order'">Guide order</option>
+            <option value="difficulty" [selected]="sortOption() === 'difficulty'">Difficulty tier</option>
+            <option value="read-time" [selected]="sortOption() === 'read-time'">Shortest read time</option>
           </select>
         </label>
       </div>

@@ -1,0 +1,17 @@
+[
+ {
+  "mode": "build",
+  "scope": "app",
+  "shape": "app screen",
+  "genre": "modern-minimal",
+  "theme": "custom",
+  "axes": "light+dark/grotesk-sans/chromatic-teal",
+  "nav": "280px sticky module rail + compact sticky top bar",
+  "signature": "3-column note workbench with live OKLCH seed accents",
+  "waived": [
+   "49b"
+  ],
+  "prompt": "Core Java Senior/Staff interview study website backed by java-interview-mastery markdown library",
+  "date": "2026-12-01"
+ }
+]

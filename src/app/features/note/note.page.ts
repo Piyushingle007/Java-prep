@@ -155,12 +155,10 @@ export class NotePage implements OnDestroy {
       this.store.updateNoteProgress(slug, savedPct);
 
       if (detail.meta.exampleIds.length > 0) {
-        this.content
-          .loadExamples()
-          .then((all) => {
+        Promise.all(detail.meta.exampleIds.map((exSlug) => this.content.loadExample(exSlug)))
+          .then((loadedExamples) => {
             if (seq !== this.loadSeq) return;
-            const wanted = new Set(detail.meta.exampleIds);
-            this.linkedExamples.set(all.filter((e) => wanted.has(e.id)));
+            this.linkedExamples.set(loadedExamples);
           })
           .catch(() => {
             this.linkedExamples.set([]);

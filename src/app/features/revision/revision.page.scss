@@ -1,5 +1,7 @@
 .rev-wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-lg);
 }
 
@@ -9,6 +11,7 @@
   justify-content: space-between;
   gap: var(--space-md);
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .rev-subtitle {
@@ -29,6 +32,8 @@
 .rev-cards,
 .rev-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-md);
 }
 
@@ -38,17 +43,21 @@
   z-index: var(--z-sticky);
   padding: var(--space-md);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-sm);
 }
 
 .rev-search-input {
   flex: 1;
-  min-width: 220px;
+  min-width: 180px;
 }
 
 .rev-jump-bar {
   display: flex;
   gap: var(--space-xs);
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   padding-bottom: 2px;
 }
@@ -58,6 +67,7 @@
   padding: 0 var(--space-sm);
   font-size: var(--text-xs);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .rev-section__title {
@@ -67,6 +77,8 @@
 .rev-card {
   padding: var(--space-lg);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--space-sm);
   break-inside: avoid;
 }
