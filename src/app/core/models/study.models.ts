@@ -358,9 +358,20 @@ export interface QuizAttempt {
   missedQuestionIds: string[];
 }
 
+export interface CustomHexTheme {
+  id: string;
+  name: string;
+  primaryHex: string;
+  secondaryHex: string;
+  accentHex: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface StudySettings {
   theme: ThemeMode;
   accent: AccentPaletteId;
+  activeCustomThemeId: string | null;
   fontSize: FontSizeScale;
   showLineNumbers: boolean;
   reduceMotion: boolean;
@@ -380,5 +391,6 @@ export interface StudyPersistedState {
   studyPlanCompleted: Record<string, boolean>;
   checklistCompleted: Record<string, boolean>;
   recentSearches: string[];
+  customThemes: CustomHexTheme[];
   settings: StudySettings;
 }

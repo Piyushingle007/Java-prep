@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 import {
   AccentPaletteId,
+  CustomHexTheme,
   FlashcardRating,
   FontSizeScale,
   InterviewQuestion,
@@ -11,6 +12,11 @@ import {
   StudySettings,
   ThemeMode,
 } from '../models/study.models';
+import {
+  CUSTOM_THEME_VAR_NAMES,
+  deriveThemeTokens,
+  normalizeHex,
+} from '../utils/theme-color';
 
 export const STORAGE_KEY = 'java_interview_studio_state_v1';
 export const CURRENT_SCHEMA_VERSION = 1;
@@ -34,9 +40,11 @@ export function createDefaultState(): StudyPersistedState {
     studyPlanCompleted: {},
     checklistCompleted: {},
     recentSearches: [],
+    customThemes: [],
     settings: {
       theme: 'system',
       accent: 'teal',
+      activeCustomThemeId: null,
       fontSize: 'comfortable',
       showLineNumbers: true,
       reduceMotion: false,
@@ -115,6 +123,33 @@ export function migrateAndSanitizeState(raw: unknown): StudyPersistedState {
     }
   }
 
+  const customThemes: CustomHexTheme[] = [];
+  const seenThemeIds = new Set<string>();
+  if (Array.isArray(raw['customThemes'])) {
+    for (const item of raw['customThemes']) {
+      if (!isPlainObject(item)) continue;
+      const id = typeof item['id'] === 'string' ? item['id'].trim() : '';
+      const name = typeof item['name'] === 'string' ? item['name'].trim().slice(0, 48) : '';
+      const primaryHex = typeof item['primaryHex'] === 'string' ? normalizeHex(item['primaryHex']) : null;
+      const secondaryHex =
+        typeof item['secondaryHex'] === 'string' ? normalizeHex(item['secondaryHex']) : null;
+      const accentHex = typeof item['accentHex'] === 'string' ? normalizeHex(item['accentHex']) : null;
+      if (!id || !name || !primaryHex || !secondaryHex || !accentHex || seenThemeIds.has(id)) {
+        continue;
+      }
+      seenThemeIds.add(id);
+      customThemes.push({
+        id,
+        name,
+        primaryHex,
+        secondaryHex,
+        accentHex,
+        createdAt: typeof item['createdAt'] === 'number' ? item['createdAt'] : Date.now(),
+        updatedAt: typeof item['updatedAt'] === 'number' ? item['updatedAt'] : Date.now(),
+      });
+    }
+  }
+
   const rawSettings = isPlainObject(raw['settings']) ? raw['settings'] : {};
   const theme = VALID_THEMES.includes(rawSettings['theme'] as ThemeMode)
     ? (rawSettings['theme'] as ThemeMode)
@@ -122,6 +157,12 @@ export function migrateAndSanitizeState(raw: unknown): StudyPersistedState {
   const accent = VALID_ACCENTS.includes(rawSettings['accent'] as AccentPaletteId)
     ? (rawSettings['accent'] as AccentPaletteId)
     : base.settings.accent;
+  const rawActiveCustom =
+    typeof rawSettings['activeCustomThemeId'] === 'string'
+      ? rawSettings['activeCustomThemeId']
+      : null;
+  const activeCustomThemeId =
+    rawActiveCustom && seenThemeIds.has(rawActiveCustom) ? rawActiveCustom : null;
   const fontSize = VALID_FONT_SIZES.includes(rawSettings['fontSize'] as FontSizeScale)
     ? (rawSettings['fontSize'] as FontSizeScale)
     : base.settings.fontSize;
@@ -166,9 +207,11 @@ export function migrateAndSanitizeState(raw: unknown): StudyPersistedState {
     studyPlanCompleted,
     checklistCompleted,
     recentSearches: stringArray(raw['recentSearches']).slice(0, 8),
+    customThemes,
     settings: {
       theme,
       accent,
+      activeCustomThemeId,
       fontSize,
       showLineNumbers:
         typeof rawSettings['showLineNumbers'] === 'boolean'
@@ -214,6 +257,24 @@ export class StudyStoreService {
   readonly studyPlanCompleted = computed(() => this._state().studyPlanCompleted);
   readonly checklistCompleted = computed(() => this._state().checklistCompleted);
   readonly recentSearches = computed(() => this._state().recentSearches);
+  readonly customThemes = computed(() => this._state().customThemes);
+  readonly activeCustomTheme = computed(() => {
+    const id = this._state().settings.activeCustomThemeId;
+    if (!id) return null;
+    return this._state().customThemes.find((t) => t.id === id) ?? null;
+  });
+  readonly effectiveIsDark = computed(() => {
+    const custom = this.activeCustomTheme();
+    if (custom) {
+      return deriveThemeTokens(custom).isDark;
+    }
+    const mode = this._state().settings.theme;
+    if (mode === 'dark') return true;
+    if (mode === 'light') return false;
+    return typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false;
+  });
 
   readonly bookmarkedSet = computed(() => new Set(this._state().bookmarks));
   readonly starredSet = computed(() => new Set(this._state().starredQuestions));
@@ -285,7 +346,7 @@ export class StudyStoreService {
     effect(() => {
       const s = this._state();
       this.saveToStorage(s);
-      this.applyDocumentPreferences(s.settings);
+      this.applyDocumentPreferences(s.settings, s.customThemes);
     });
   }
 
@@ -310,15 +371,35 @@ export class StudyStoreService {
     }
   }
 
-  private applyDocumentPreferences(settings: StudySettings): void {
+  private applyDocumentPreferences(
+    settings: StudySettings,
+    customThemes: readonly CustomHexTheme[]
+  ): void {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    if (settings.theme === 'system') {
-      delete root.dataset['mode'];
+    const activeCustom = settings.activeCustomThemeId
+      ? customThemes.find((t) => t.id === settings.activeCustomThemeId) ?? null
+      : null;
+
+    if (activeCustom) {
+      const derived = deriveThemeTokens(activeCustom);
+      for (const [prop, val] of Object.entries(derived.vars)) {
+        root.style.setProperty(prop, val);
+      }
+      root.dataset['mode'] = derived.isDark ? 'dark' : 'light';
+      root.dataset['theme'] = 'custom';
     } else {
-      root.dataset['mode'] = settings.theme;
+      for (const prop of CUSTOM_THEME_VAR_NAMES) {
+        root.style.removeProperty(prop);
+      }
+      if (settings.theme === 'system') {
+        delete root.dataset['mode'];
+      } else {
+        root.dataset['mode'] = settings.theme;
+      }
+      root.dataset['theme'] = settings.accent;
     }
-    root.dataset['theme'] = settings.accent;
+
     root.dataset['fontSize'] = settings.fontSize;
     if (settings.reduceMotion) {
       root.dataset['reduceMotion'] = 'true';
@@ -496,11 +577,91 @@ export class StudyStoreService {
     }));
   }
 
+  saveCustomTheme(
+    input: {
+      id?: string;
+      name: string;
+      primaryHex: string;
+      secondaryHex: string;
+      accentHex: string;
+    },
+    activate = true
+  ): CustomHexTheme {
+    const primaryHex = normalizeHex(input.primaryHex) ?? '#f3f7f7';
+    const secondaryHex = normalizeHex(input.secondaryHex) ?? '#fcfefe';
+    const accentHex = normalizeHex(input.accentHex) ?? '#0f6d6a';
+    const cleanName = input.name.trim().slice(0, 48) || 'Custom Theme';
+    const now = Date.now();
+    const id =
+      input.id && this._state().customThemes.some((t) => t.id === input.id)
+        ? input.id
+        : `custom-${now}-${Math.random().toString(36).slice(2, 6)}`;
+
+    let savedTheme: CustomHexTheme = {
+      id,
+      name: cleanName,
+      primaryHex,
+      secondaryHex,
+      accentHex,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.mutate((prev) => {
+      const existing = prev.customThemes.find((t) => t.id === id);
+      if (existing) {
+        savedTheme = {
+          ...existing,
+          name: cleanName,
+          primaryHex,
+          secondaryHex,
+          accentHex,
+          updatedAt: now,
+        };
+      }
+      const nextThemes = existing
+        ? prev.customThemes.map((t) => (t.id === id ? savedTheme : t))
+        : [savedTheme, ...prev.customThemes];
+      return {
+        ...prev,
+        customThemes: nextThemes,
+        settings: activate
+          ? { ...prev.settings, activeCustomThemeId: savedTheme.id }
+          : prev.settings,
+      };
+    });
+    return savedTheme;
+  }
+
+  applyCustomTheme(id: string): void {
+    if (!this._state().customThemes.some((t) => t.id === id)) return;
+    this.mutate((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, activeCustomThemeId: id },
+    }));
+  }
+
+  deleteCustomTheme(id: string): void {
+    this.mutate((prev) => ({
+      ...prev,
+      customThemes: prev.customThemes.filter((t) => t.id !== id),
+      settings:
+        prev.settings.activeCustomThemeId === id
+          ? { ...prev.settings, activeCustomThemeId: null }
+          : prev.settings,
+    }));
+  }
+
   cycleTheme(): void {
+    if (this._state().settings.activeCustomThemeId) {
+      const nextMode: ThemeMode = this.effectiveIsDark() ? 'light' : 'dark';
+      this.updateSettings({ theme: nextMode, activeCustomThemeId: null });
+      return;
+    }
     const order: ThemeMode[] = ['system', 'light', 'dark'];
     const current = this._state().settings.theme;
     const next = order[(order.indexOf(current) + 1) % order.length];
-    this.updateSettings({ theme: next });
+    this.updateSettings({ theme: next, activeCustomThemeId: null });
   }
 
   getWeakestModules(modules: ModuleSummary[], questions: InterviewQuestion[]): WeakModuleStat[] {
@@ -567,8 +728,10 @@ export class StudyStoreService {
 
   resetAllProgress(): void {
     const currentSettings = this._state().settings;
+    const currentCustomThemes = this._state().customThemes;
     const next = {
       ...createDefaultState(),
+      customThemes: currentCustomThemes,
       settings: currentSettings,
     };
     this.saveToStorage(next);

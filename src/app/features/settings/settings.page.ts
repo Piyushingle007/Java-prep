@@ -2,15 +2,27 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { AccentPaletteId, FontSizeScale, ThemeMode } from '../../core/models/study.models';
+import {
+  AccentPaletteId,
+  CustomHexTheme,
+  FontSizeScale,
+  ThemeMode,
+} from '../../core/models/study.models';
 import { ShellUiService } from '../../core/services/shell-ui.service';
 import { StudyStoreService } from '../../core/services/study-store.service';
+import {
+  CURATED_60_30_10_PRESETS,
+  CuratedHexPreset,
+  deriveThemeTokens,
+  normalizeHex,
+} from '../../core/utils/theme-color';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 
 @Component({
@@ -46,6 +58,28 @@ export class SettingsPage {
     { id: 'amber', label: 'JVM Amber' },
     { id: 'plum', label: 'Compiler Plum' },
   ];
+
+  readonly curatedPresets = CURATED_60_30_10_PRESETS;
+
+  // Custom 60-30-10 hex theme builder state
+  readonly editingThemeId = signal<string | null>(null);
+  readonly themeNameInput = signal<string>('My Studio Theme');
+  readonly primaryHexInput = signal<string>('#f3f7f7');
+  readonly secondaryHexInput = signal<string>('#fcfefe');
+  readonly accentHexInput = signal<string>('#0f6d6a');
+  readonly themeFormError = signal<string | null>(null);
+
+  readonly normalizedPrimary = computed(() => normalizeHex(this.primaryHexInput()));
+  readonly normalizedSecondary = computed(() => normalizeHex(this.secondaryHexInput()));
+  readonly normalizedAccent = computed(() => normalizeHex(this.accentHexInput()));
+
+  readonly previewDerived = computed(() =>
+    deriveThemeTokens({
+      primaryHex: this.normalizedPrimary() ?? '#f3f7f7',
+      secondaryHex: this.normalizedSecondary() ?? '#fcfefe',
+      accentHex: this.normalizedAccent() ?? '#0f6d6a',
+    })
+  );
 
   readonly fontSizes: readonly { id: FontSizeScale; label: string }[] = [
     { id: 'compact', label: 'Compact (15px)' },
@@ -88,11 +122,103 @@ export class SettingsPage {
   }
 
   setThemeMode(theme: ThemeMode): void {
-    this.store.updateSettings({ theme });
+    this.store.updateSettings({ theme, activeCustomThemeId: null });
+    this.statusMessage.set(`Color mode set to ${theme}.`);
   }
 
   setAccent(accent: AccentPaletteId): void {
-    this.store.updateSettings({ accent });
+    this.store.updateSettings({ accent, activeCustomThemeId: null });
+    this.statusMessage.set(`Accent palette switched to ${accent}.`);
+  }
+
+  loadPresetIntoBuilder(preset: CuratedHexPreset): void {
+    this.editingThemeId.set(null);
+    this.themeNameInput.set(preset.name);
+    this.primaryHexInput.set(preset.primaryHex);
+    this.secondaryHexInput.set(preset.secondaryHex);
+    this.accentHexInput.set(preset.accentHex);
+    this.themeFormError.set(null);
+    this.statusMessage.set(`Loaded ${preset.name} 60-30-10 values into the builder.`);
+  }
+
+  onHexTextChange(role: 'primary' | 'secondary' | 'accent', raw: string): void {
+    this.themeFormError.set(null);
+    if (role === 'primary') this.primaryHexInput.set(raw);
+    else if (role === 'secondary') this.secondaryHexInput.set(raw);
+    else this.accentHexInput.set(raw);
+  }
+
+  onHexPickerChange(role: 'primary' | 'secondary' | 'accent', hex: string): void {
+    const clean = normalizeHex(hex);
+    if (!clean) return;
+    this.onHexTextChange(role, clean);
+  }
+
+  saveAndApplyCustomTheme(): void {
+    const cleanName = this.themeNameInput().trim();
+    if (!cleanName) {
+      this.themeFormError.set('Enter a name for this 60-30-10 theme before saving.');
+      return;
+    }
+    const p = normalizeHex(this.primaryHexInput());
+    const s = normalizeHex(this.secondaryHexInput());
+    const a = normalizeHex(this.accentHexInput());
+    if (!p || !s || !a) {
+      this.themeFormError.set(
+        'Enter valid 3- or 6-digit hex codes for 60% Base, 30% Surface, and 10% Accent.'
+      );
+      return;
+    }
+
+    const saved = this.store.saveCustomTheme(
+      {
+        id: this.editingThemeId() ?? undefined,
+        name: cleanName,
+        primaryHex: p,
+        secondaryHex: s,
+        accentHex: a,
+      },
+      true
+    );
+    this.primaryHexInput.set(saved.primaryHex);
+    this.secondaryHexInput.set(saved.secondaryHex);
+    this.accentHexInput.set(saved.accentHex);
+    this.editingThemeId.set(null);
+    this.themeFormError.set(null);
+    this.statusMessage.set(`Saved and applied custom theme ${saved.name}.`);
+  }
+
+  applySavedCustomTheme(theme: CustomHexTheme): void {
+    this.store.applyCustomTheme(theme.id);
+    this.statusMessage.set(`Applied custom theme ${theme.name}.`);
+  }
+
+  editSavedCustomTheme(theme: CustomHexTheme): void {
+    this.editingThemeId.set(theme.id);
+    this.themeNameInput.set(theme.name);
+    this.primaryHexInput.set(theme.primaryHex);
+    this.secondaryHexInput.set(theme.secondaryHex);
+    this.accentHexInput.set(theme.accentHex);
+    this.themeFormError.set(null);
+    this.statusMessage.set(`Editing saved theme ${theme.name}.`);
+  }
+
+  deleteSavedCustomTheme(theme: CustomHexTheme): void {
+    if (this.editingThemeId() === theme.id) {
+      this.cancelCustomThemeEdit();
+    }
+    this.store.deleteCustomTheme(theme.id);
+    this.statusMessage.set(`Deleted custom theme ${theme.name}.`);
+  }
+
+  cancelCustomThemeEdit(): void {
+    this.editingThemeId.set(null);
+    this.themeFormError.set(null);
+  }
+
+  resetBuilderFields(): void {
+    this.loadPresetIntoBuilder(this.curatedPresets[0]);
+    this.themeNameInput.set('My Studio Theme');
   }
 
   setFontSize(fontSize: FontSizeScale): void {

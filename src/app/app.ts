@@ -68,6 +68,9 @@ export class App {
   });
 
   readonly themeIcon = computed<AppIconName>(() => {
+    if (this.store.activeCustomTheme()) {
+      return this.store.effectiveIsDark() ? 'moon' : 'sun';
+    }
     const t = this.store.settings().theme;
     if (t === 'light') return 'sun';
     if (t === 'dark') return 'moon';
@@ -75,6 +78,10 @@ export class App {
   });
 
   readonly themeLabel = computed(() => {
+    const custom = this.store.activeCustomTheme();
+    if (custom) {
+      return `Theme: ${custom.name} (click for preset mode)`;
+    }
     const t = this.store.settings().theme;
     if (t === 'light') return 'Theme: Light';
     if (t === 'dark') return 'Theme: Dark';

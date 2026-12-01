@@ -305,6 +305,10 @@ export class MermaidDiagramComponent implements OnDestroy {
   private originPanY = 0;
 
   readonly isDark = computed(() => {
+    const custom = this.store.activeCustomTheme();
+    if (custom) {
+      return this.store.effectiveIsDark();
+    }
     const mode = this.store.settings().theme;
     if (mode === 'dark') return true;
     if (mode === 'light') return false;
@@ -322,11 +326,12 @@ export class MermaidDiagramComponent implements OnDestroy {
     this.prefersDarkMedia?.addEventListener('change', this.mediaListener);
 
     effect(() => {
-      // Re-render cleanly whenever code, theme mode, or accent palette changes
+      // Re-render cleanly whenever code, theme mode, custom theme, or accent palette changes
       const activeCode = this.code();
       const dark = this.isDark();
       const accent = this.store.settings().accent;
-      if (activeCode || dark || accent) {
+      const custom = this.store.activeCustomTheme();
+      if (activeCode || dark || accent || custom) {
         void this.renderDiagram(activeCode, dark);
       }
     });

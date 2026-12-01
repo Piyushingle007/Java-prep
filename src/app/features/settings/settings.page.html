@@ -19,11 +19,12 @@
       </div>
       <div class="set-segmented" role="group" aria-label="Color mode">
         @for (m of themeModes; track m.id) {
+          @let isModeActive = !store.activeCustomTheme() && store.settings().theme === m.id;
           <button
             type="button"
             class="btn"
-            [class.btn--primary]="store.settings().theme === m.id"
-            [attr.aria-pressed]="store.settings().theme === m.id"
+            [class.btn--primary]="isModeActive"
+            [attr.aria-pressed]="isModeActive"
             (click)="setThemeMode(m.id)"
           >
             {{ m.label }}
@@ -41,7 +42,7 @@
       </div>
       <div class="swatch-grid" role="group" aria-label="Accent color">
         @for (pal of accentPalettes; track pal.id) {
-          @let active = store.settings().accent === pal.id;
+          @let active = !store.activeCustomTheme() && store.settings().accent === pal.id;
           <button
             type="button"
             class="btn swatch-btn"
@@ -96,6 +97,320 @@
         />
         <span>Reduce motion and flashcard flip transitions</span>
       </label>
+    </div>
+  </section>
+
+  <section class="surface-card set-section" aria-label="Custom 60-30-10 hex theme studio">
+    <div class="theme-studio-head">
+      <div>
+        <h2>Custom 60-30-10 hex themes</h2>
+        <p class="set-row__desc">
+          Enter any three hex codes manually using the 60-30-10 rule: 60% base canvas, 30%
+          structural surface, and 10% focal accent. Readable text, surface tones, and heatmap
+          steps derive automatically.
+        </p>
+      </div>
+      @if (store.activeCustomTheme(); as currentCustom) {
+        <span class="chip chip--accent">Active: {{ currentCustom.name }}</span>
+      }
+    </div>
+
+    <div class="starter-row" role="group" aria-label="Load starter 60-30-10 palette">
+      <span class="starter-row__label">Starters:</span>
+      @for (preset of curatedPresets; track preset.id) {
+        <button
+          type="button"
+          class="btn starter-btn"
+          (click)="loadPresetIntoBuilder(preset)"
+        >
+          {{ preset.name }}
+        </button>
+      }
+    </div>
+
+    @let preview = previewDerived();
+    <div
+      class="ratio-preview"
+      [style.--role-60]="preview.vars['--color-paper']"
+      [style.--role-30]="preview.vars['--color-paper-2']"
+      [style.--role-10]="preview.vars['--color-accent']"
+      [style.--preview-ink]="preview.vars['--color-ink']"
+      [style.--preview-btn-ink]="preview.vars['--color-accent-ink']"
+      [style.--preview-rule]="preview.vars['--color-rule']"
+    >
+      <div
+        class="ratio-bar"
+        role="img"
+        aria-label="Color ratio bar: 60% base canvas, 30% structural surface, 10% focal accent"
+      >
+        <span class="ratio-bar__seg ratio-bar__seg--60"></span>
+        <span class="ratio-bar__seg ratio-bar__seg--30"></span>
+        <span class="ratio-bar__seg ratio-bar__seg--10"></span>
+      </div>
+
+      <div class="ratio-specimen">
+        <div class="ratio-specimen__surface">
+          <div>
+            <div class="ratio-specimen__title">{{ themeNameInput().trim() || 'Preview Theme' }}</div>
+            <div class="ratio-specimen__sub num">
+              60% {{ preview.vars['--color-paper'] }} / 30% {{ preview.vars['--color-paper-2'] }} /
+              10% {{ preview.vars['--color-accent'] }}
+            </div>
+          </div>
+          <span class="ratio-specimen__cta">Primary CTA</span>
+        </div>
+      </div>
+
+      <div class="contrast-row">
+        <span
+          class="chip num"
+          [class.chip--success]="preview.contrast.inkOnPrimary >= 4.5"
+          [class.chip--warn]="preview.contrast.inkOnPrimary < 4.5"
+        >
+          Base ink {{ preview.contrast.inkOnPrimary }}:1
+        </span>
+        <span
+          class="chip num"
+          [class.chip--success]="preview.contrast.inkOnSecondary >= 4.5"
+          [class.chip--warn]="preview.contrast.inkOnSecondary < 4.5"
+        >
+          Surface ink {{ preview.contrast.inkOnSecondary }}:1
+        </span>
+        <span
+          class="chip num"
+          [class.chip--success]="preview.contrast.accentInkOnAccent >= 4.5"
+          [class.chip--warn]="preview.contrast.accentInkOnAccent < 4.5"
+        >
+          Accent button {{ preview.contrast.accentInkOnAccent }}:1
+        </span>
+      </div>
+    </div>
+
+    <div class="hex-name-field">
+      <label class="hex-field__label" for="custom-theme-name">Theme name</label>
+      <input
+        id="custom-theme-name"
+        type="text"
+        class="field-input"
+        maxlength="48"
+        placeholder="e.g. Graphite Cyan"
+        [value]="themeNameInput()"
+        (input)="themeNameInput.set($any($event.target).value); themeFormError.set(null)"
+      />
+    </div>
+
+    <div class="hex-triad-grid">
+      <div class="surface-well hex-slot">
+        <div class="hex-slot__head">
+          <label class="hex-field__label" for="hex-primary-input">60% Base canvas</label>
+          <span class="hex-slot__ratio num">60%</span>
+        </div>
+        <p class="hex-slot__desc">Page background, topbar, and prose ground.</p>
+        <div class="hex-controls">
+          <span
+            class="hex-swatch"
+            [style.--swatch-val]="normalizedPrimary() ?? preview.vars['--color-paper']"
+          >
+            <input
+              type="color"
+              class="hex-picker"
+              aria-label="Pick 60% base canvas color"
+              [value]="normalizedPrimary() ?? '#f3f7f7'"
+              (input)="onHexPickerChange('primary', $any($event.target).value)"
+            />
+          </span>
+          <input
+            id="hex-primary-input"
+            type="text"
+            class="field-input num hex-text"
+            maxlength="7"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="#f3f7f7"
+            [value]="primaryHexInput()"
+            [attr.aria-invalid]="!normalizedPrimary()"
+            (input)="onHexTextChange('primary', $any($event.target).value)"
+          />
+        </div>
+        @if (!normalizedPrimary()) {
+          <p class="hex-error" role="alert">Use #RGB or #RRGGBB hex syntax.</p>
+        }
+      </div>
+
+      <div class="surface-well hex-slot">
+        <div class="hex-slot__head">
+          <label class="hex-field__label" for="hex-secondary-input">30% Secondary surface</label>
+          <span class="hex-slot__ratio num">30%</span>
+        </div>
+        <p class="hex-slot__desc">Sidebar rail, study cards, dialogs, and wells.</p>
+        <div class="hex-controls">
+          <span
+            class="hex-swatch"
+            [style.--swatch-val]="normalizedSecondary() ?? preview.vars['--color-paper-2']"
+          >
+            <input
+              type="color"
+              class="hex-picker"
+              aria-label="Pick 30% secondary surface color"
+              [value]="normalizedSecondary() ?? '#fcfefe'"
+              (input)="onHexPickerChange('secondary', $any($event.target).value)"
+            />
+          </span>
+          <input
+            id="hex-secondary-input"
+            type="text"
+            class="field-input num hex-text"
+            maxlength="7"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="#fcfefe"
+            [value]="secondaryHexInput()"
+            [attr.aria-invalid]="!normalizedSecondary()"
+            (input)="onHexTextChange('secondary', $any($event.target).value)"
+          />
+        </div>
+        @if (!normalizedSecondary()) {
+          <p class="hex-error" role="alert">Use #RGB or #RRGGBB hex syntax.</p>
+        }
+      </div>
+
+      <div class="surface-well hex-slot">
+        <div class="hex-slot__head">
+          <label class="hex-field__label" for="hex-accent-input">10% Focal accent</label>
+          <span class="hex-slot__ratio num">10%</span>
+        </div>
+        <p class="hex-slot__desc">Primary buttons, reading bar, rings, and active links.</p>
+        <div class="hex-controls">
+          <span
+            class="hex-swatch"
+            [style.--swatch-val]="normalizedAccent() ?? preview.vars['--color-accent']"
+          >
+            <input
+              type="color"
+              class="hex-picker"
+              aria-label="Pick 10% focal accent color"
+              [value]="normalizedAccent() ?? '#0f6d6a'"
+              (input)="onHexPickerChange('accent', $any($event.target).value)"
+            />
+          </span>
+          <input
+            id="hex-accent-input"
+            type="text"
+            class="field-input num hex-text"
+            maxlength="7"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="#0f6d6a"
+            [value]="accentHexInput()"
+            [attr.aria-invalid]="!normalizedAccent()"
+            (input)="onHexTextChange('accent', $any($event.target).value)"
+          />
+        </div>
+        @if (!normalizedAccent()) {
+          <p class="hex-error" role="alert">Use #RGB or #RRGGBB hex syntax.</p>
+        }
+      </div>
+    </div>
+
+    @if (themeFormError(); as formErr) {
+      <div class="import-feedback import-feedback--error" role="alert">{{ formErr }}</div>
+    }
+
+    <div class="hex-actions">
+      <button
+        type="button"
+        class="btn btn--primary"
+        (click)="saveAndApplyCustomTheme()"
+      >
+        <app-icon name="check" [size]="16" />
+        <span>{{ editingThemeId() ? 'Update theme' : 'Save theme' }}</span>
+      </button>
+
+      @if (editingThemeId()) {
+        <button type="button" class="btn" (click)="cancelCustomThemeEdit()">Cancel</button>
+      } @else {
+        <button type="button" class="btn btn--quiet" (click)="resetBuilderFields()">
+          Reset fields
+        </button>
+      }
+    </div>
+
+    <div class="saved-themes-block">
+      <div class="set-row__title">Saved themes ({{ store.customThemes().length }})</div>
+
+      @if (store.customThemes().length === 0) {
+        <p class="surface-well saved-empty">
+          No saved 60-30-10 hex themes yet. Enter three hex codes above and click Save theme to
+          keep palettes here across sessions.
+        </p>
+      } @else {
+        <ul class="saved-themes-list">
+          @for (th of store.customThemes(); track th.id) {
+            @let activeSaved = store.settings().activeCustomThemeId === th.id;
+            <li
+              class="saved-theme-item"
+              [class.saved-theme-item--active]="activeSaved"
+              [style.--saved-60]="th.primaryHex"
+              [style.--saved-30]="th.secondaryHex"
+              [style.--saved-10]="th.accentHex"
+            >
+              <div class="saved-theme-item__main">
+                <span
+                  class="saved-swatch-bar"
+                  role="img"
+                  [attr.aria-label]="th.name + ' 60-30-10 swatches'"
+                >
+                  <span class="saved-swatch-bar__s60"></span>
+                  <span class="saved-swatch-bar__s30"></span>
+                  <span class="saved-swatch-bar__s10"></span>
+                </span>
+                <div class="saved-theme-item__meta">
+                  <div class="saved-theme-item__name-row">
+                    <span class="saved-theme-item__name">{{ th.name }}</span>
+                    @if (activeSaved) {
+                      <span class="chip chip--accent">Active</span>
+                    }
+                  </div>
+                  <div class="saved-theme-item__codes num">
+                    <code>60% {{ th.primaryHex }}</code>
+                    <code>30% {{ th.secondaryHex }}</code>
+                    <code>10% {{ th.accentHex }}</code>
+                  </div>
+                </div>
+              </div>
+
+              <div class="saved-theme-item__actions">
+                <button
+                  type="button"
+                  class="btn"
+                  [class.btn--primary]="activeSaved"
+                  [attr.aria-pressed]="activeSaved"
+                  [attr.aria-label]="'Apply theme ' + th.name"
+                  (click)="applySavedCustomTheme(th)"
+                >
+                  {{ activeSaved ? 'Applied' : 'Apply' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--quiet"
+                  [attr.aria-label]="'Edit theme ' + th.name"
+                  (click)="editSavedCustomTheme(th)"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="btn danger-btn"
+                  [attr.aria-label]="'Delete theme ' + th.name"
+                  (click)="deleteSavedCustomTheme(th)"
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
     </div>
   </section>
 

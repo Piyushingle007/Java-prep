@@ -150,4 +150,44 @@ describe('StudyStoreService', () => {
     const todayKey = formatLocalDateKey(new Date());
     expect(store.dailyActivity()[todayKey]).toBeGreaterThanOrEqual(3);
   });
+
+  it('saves, applies, persists, and deletes custom 60-30-10 hex themes', () => {
+    const store = TestBed.inject(StudyStoreService);
+    const saved = store.saveCustomTheme({
+      name: 'Obsidian Cyan',
+      primaryHex: '#131920',
+      secondaryHex: '#1d2633',
+      accentHex: '#38bdf8',
+    });
+
+    expect(store.customThemes().length).toBe(1);
+    expect(store.activeCustomTheme()?.id).toBe(saved.id);
+    expect(store.effectiveIsDark()).toBe(true);
+
+    // Edit existing custom theme in place
+    store.saveCustomTheme({
+      id: saved.id,
+      name: 'Warm Daylight',
+      primaryHex: '#f5f0e6',
+      secondaryHex: '#fbf8f2',
+      accentHex: '#9e4720',
+    });
+    expect(store.customThemes().length).toBe(1);
+    expect(store.activeCustomTheme()?.name).toBe('Warm Daylight');
+    expect(store.effectiveIsDark()).toBe(false);
+
+    // Export & restore preserves custom themes while resetAllProgress keeps them
+    const snapshot = store.exportStateJson();
+    store.deleteCustomTheme(saved.id);
+    expect(store.customThemes().length).toBe(0);
+    expect(store.activeCustomTheme()).toBeNull();
+
+    const imported = store.importStateJson(snapshot);
+    expect(imported.ok).toBe(true);
+    expect(store.customThemes().length).toBe(1);
+    expect(store.activeCustomTheme()?.name).toBe('Warm Daylight');
+
+    store.resetAllProgress();
+    expect(store.customThemes().length).toBe(1);
+  });
 });

@@ -197,6 +197,30 @@ test.describe('Core Java Interview Studio E2E & Accessibility', () => {
     await page.reload();
     expect(await page.evaluate(() => document.documentElement.dataset['mode'])).toBe('dark');
     expect(await page.evaluate(() => document.documentElement.dataset['theme'])).toBe('indigo');
+
+    // Custom 60-30-10 hex theme builder: manual hex input + save + persistence + delete
+    await page.locator('#custom-theme-name').fill('Nordic Dusk');
+    await page.locator('#hex-primary-input').fill('#141920');
+    await page.locator('#hex-secondary-input').fill('#1d2633');
+    await page.locator('#hex-accent-input').fill('#38bdf8');
+    await page.getByRole('button', { name: /Save theme/i }).click();
+
+    await expect(page.locator('.saved-theme-item')).toContainText('Nordic Dusk');
+    expect(await page.evaluate(() => document.documentElement.dataset['theme'])).toBe('custom');
+    expect(
+      await page.evaluate(() => document.documentElement.style.getPropertyValue('--color-paper'))
+    ).toBe('#141920');
+    expect(
+      await page.evaluate(() => document.documentElement.style.getPropertyValue('--color-accent'))
+    ).toBe('#38bdf8');
+
+    await page.reload();
+    await expect(page.locator('.saved-theme-item')).toContainText('Nordic Dusk');
+    expect(await page.evaluate(() => document.documentElement.dataset['theme'])).toBe('custom');
+
+    await page.getByRole('button', { name: 'Delete theme Nordic Dusk' }).click();
+    await expect(page.locator('.saved-theme-item')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.dataset['theme'])).toBe('indigo');
   });
 
   test('passes mobile viewport checks with zero horizontal overflow', async ({ page }) => {
