@@ -79,8 +79,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: var(--space-sm);
+  gap: var(--space-md);
   break-inside: avoid;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
 }
 
 .rev-card__head {
@@ -89,6 +91,8 @@
   justify-content: space-between;
   gap: var(--space-sm);
   flex-wrap: wrap;
+  padding-bottom: var(--space-sm);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 
 .rev-card__link,

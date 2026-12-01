@@ -253,8 +253,16 @@
       }
 
       @if (n.revisionBox; as rev) {
-        <section id="revision-box" class="surface-well revision-box" aria-label="Revision box">
-          <h2>Revision box</h2>
+        <section id="revision-box" class="surface-card revision-box" aria-label="Revision box">
+          <header class="revision-box__head">
+            <div class="revision-box__title-wrap">
+              <app-icon name="revision" [size]="20" />
+              <h2>Revision box</h2>
+            </div>
+            @if (rev.checklistItems.length > 0) {
+              <span class="chip num">{{ rev.checklistItems.length }} recall points</span>
+            }
+          </header>
           @if (rev.asciiSummary) {
             <pre class="revision-box__ascii" tabindex="0"><code>{{ rev.asciiSummary }}</code></pre>
           }
@@ -266,12 +274,14 @@
             </ul>
           }
           @if (rev.checklistItems.length > 0) {
-            <h3>Rapid recall checklist</h3>
+            <h3 class="revision-box__subhead">Rapid recall checklist</h3>
             <ol class="revision-box__checklist">
               @for (item of rev.checklistItems; track item.id) {
                 <li>
-                  <strong>{{ item.title }}</strong>:
-                  <span [innerHTML]="item.detailHtml | safeHtml"></span>
+                  <strong class="revision-box__item-title">{{ item.title }}</strong>
+                  @if (item.detailHtml) {
+                    <div class="revision-box__detail" [innerHTML]="item.detailHtml | safeHtml"></div>
+                  }
                 </li>
               }
             </ol>

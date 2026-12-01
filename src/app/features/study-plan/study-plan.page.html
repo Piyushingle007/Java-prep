@@ -250,7 +250,7 @@
         </div>
       } @else {
         <div class="checklist-guides">
-          @for (group of filteredChecklistGuides(); track group.guideSlug) {
+          @for (group of visibleChecklistGuides(); track group.guideSlug) {
             <article class="surface-card checklist-card">
               <div class="checklist-card__head">
                 <a class="checklist-card__title" [routerLink]="['/notes', group.guideSlug]">

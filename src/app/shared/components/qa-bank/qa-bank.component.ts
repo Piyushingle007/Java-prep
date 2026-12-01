@@ -144,6 +144,8 @@ type QaLayer = 'spoken' | 'deep' | 'followup';
         min-width: 0;
         max-width: 100%;
         padding: var(--space-md);
+        content-visibility: auto;
+        contain-intrinsic-size: auto 84px;
       }
       .qa-card__body,
       .qa-card__answer {

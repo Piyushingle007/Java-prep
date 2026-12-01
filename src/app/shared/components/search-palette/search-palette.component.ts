@@ -495,9 +495,9 @@ export class SearchPaletteComponent {
     this.loadingIndex.set(true);
     this.loadError.set(null);
     this.content
-      .loadSearchIndex()
-      .then((bundle) => {
-        this.engineSignal.set(new StudySearchEngine(bundle));
+      .loadSearchEngine()
+      .then((engine) => {
+        this.engineSignal.set(engine);
         this.loadingIndex.set(false);
       })
       .catch((err: unknown) => {

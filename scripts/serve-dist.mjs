@@ -5,6 +5,8 @@ import { gzipSync } from 'node:zlib';
 
 const distDir = resolve(process.argv[2] || 'dist/java-interview-studio/browser');
 const port = Number(process.argv[3] || process.env['PORT'] || 4173);
+const hostArg = process.argv[4] || process.env['HOST'] || '127.0.0.1';
+const listenHost = hostArg === 'all' ? undefined : hostArg;
 
 const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg']);
 
@@ -30,6 +32,20 @@ if (!existsSync(indexPath)) {
   process.exit(1);
 }
 
+const assetCache = new Map();
+
+function loadCachedAsset(candidate, ext) {
+  let cached = assetCache.get(candidate);
+  if (!cached) {
+    const raw = readFileSync(candidate);
+    const gzip =
+      COMPRESSIBLE_EXTS.has(ext) && raw.length > 512 ? gzipSync(raw, { level: 6 }) : null;
+    cached = { raw, gzip };
+    assetCache.set(candidate, cached);
+  }
+  return cached;
+}
+
 const server = createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   const safePath = normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
@@ -47,17 +63,17 @@ const server = createServer((req, res) => {
 
   const ext = extname(candidate).toLowerCase();
   const mime = MIME_TYPES[ext] || 'application/octet-stream';
-  const raw = readFileSync(candidate);
+  const { raw, gzip } = loadCachedAsset(candidate, ext);
   const acceptsGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
 
-  if (acceptsGzip && COMPRESSIBLE_EXTS.has(ext) && raw.length > 512) {
+  if (acceptsGzip && gzip) {
     res.writeHead(200, {
       'Content-Type': mime,
       'Content-Encoding': 'gzip',
       Vary: 'Accept-Encoding',
       'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
     });
-    res.end(gzipSync(raw));
+    res.end(gzip);
     return;
   }
 
@@ -68,9 +84,15 @@ const server = createServer((req, res) => {
   res.end(raw);
 });
 
-server.listen(port, '127.0.0.1', () => {
-  console.log(`Static SPA server listening at http://127.0.0.1:${port} (${distDir})`);
-});
+const onListen = () => {
+  console.log(`Static SPA server listening at http://${listenHost ?? 'localhost'}:${port} (${distDir})`);
+};
+
+if (listenHost) {
+  server.listen(port, listenHost, onListen);
+} else {
+  server.listen(port, onListen);
+}
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {

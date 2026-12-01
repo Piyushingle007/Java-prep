@@ -113,10 +113,15 @@ export class DashboardPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.content
-      .loadQuestions()
-      .then((qs) => this.questions.set(qs))
-      .catch(() => undefined);
+    const hasWeakRatings = Object.values(this.store.flashcardRatings()).some(
+      (r) => r.rating === 'missed' || r.rating === 'unsure'
+    );
+    if (hasWeakRatings) {
+      this.content
+        .loadQuestions()
+        .then((qs) => this.questions.set(qs))
+        .catch(() => undefined);
+    }
   }
 
   private runCountUpOnce(target: number): void {

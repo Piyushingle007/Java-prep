@@ -344,9 +344,7 @@ export class StudyStoreService {
 
   constructor() {
     effect(() => {
-      const s = this._state();
-      this.saveToStorage(s);
-      this.applyDocumentPreferences(s.settings, s.customThemes);
+      this.applyDocumentPreferences(this.settings(), this.customThemes());
     });
   }
 
@@ -492,6 +490,10 @@ export class StudyStoreService {
 
   updateNoteProgress(slug: string, scrollPct: number): void {
     const clamped = Math.max(0, Math.min(100, Math.round(scrollPct)));
+    const cur = this._state();
+    if (cur.lastRead?.slug === slug && cur.noteScrollPositions[slug] === clamped) {
+      return;
+    }
     this.mutate((prev) => ({
       ...prev,
       lastRead: { slug, scrollPct: clamped, updatedAt: Date.now() },

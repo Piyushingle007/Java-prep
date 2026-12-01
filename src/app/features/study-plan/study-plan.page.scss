@@ -82,6 +82,8 @@
   padding: var(--space-md);
   display: grid;
   gap: var(--space-sm);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
 }
 
 .day-card--done {

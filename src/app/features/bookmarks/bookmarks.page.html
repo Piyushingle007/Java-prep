@@ -15,7 +15,7 @@
         class="btn"
         [class.btn--primary]="activeTab() === 'notes'"
         [attr.aria-selected]="activeTab() === 'notes'"
-        (click)="activeTab.set('notes')"
+        (click)="selectTab('notes')"
       >
         Guides ({{ bookmarkedNotes().length }})
       </button>
@@ -25,7 +25,7 @@
         class="btn"
         [class.btn--primary]="activeTab() === 'questions'"
         [attr.aria-selected]="activeTab() === 'questions'"
-        (click)="activeTab.set('questions')"
+        (click)="selectTab('questions')"
       >
         Questions ({{ weakOrStarredQuestions().length }})
       </button>
@@ -35,7 +35,7 @@
         class="btn"
         [class.btn--primary]="activeTab() === 'examples'"
         [attr.aria-selected]="activeTab() === 'examples'"
-        (click)="activeTab.set('examples')"
+        (click)="selectTab('examples')"
       >
         Java examples ({{ pinnedExamplesList().length }})
       </button>
@@ -83,7 +83,7 @@
       </div>
     }
   } @else if (activeTab() === 'questions') {
-    @if (loadingExtras()) {
+    @if (loadingQuestions()) {
       <div class="bm-list" aria-busy="true">
         <div class="skeleton-block"></div>
         <div class="skeleton-block"></div>
@@ -163,7 +163,7 @@
       </div>
     }
   } @else {
-    @if (loadingExtras()) {
+    @if (loadingExamples()) {
       <div class="bm-list" aria-busy="true">
         <div class="skeleton-block"></div>
       </div>

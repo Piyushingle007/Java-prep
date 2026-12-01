@@ -76,6 +76,8 @@ import { IconComponent } from '../icon/icon.component';
         min-width: 0;
         max-width: 100%;
         padding: var(--space-lg);
+        content-visibility: auto;
+        contain-intrinsic-size: auto 240px;
       }
       .puzzle-card__prompt,
       .puzzle-card__solution {

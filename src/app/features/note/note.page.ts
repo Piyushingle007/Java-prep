@@ -70,6 +70,10 @@ export class NotePage implements OnDestroy {
   private intersectionObserver: IntersectionObserver | null = null;
   private rafPending = false;
   private loadSeq = 0;
+  private scrollPersistTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingScrollPct: number | null = null;
+  private lastPersistedScrollPct = -1;
+  private activeScrollSlug = '';
 
   readonly prevNote = computed<NoteMeta | null>(() => {
     const n = this.note();
@@ -121,11 +125,27 @@ export class NotePage implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.flushPendingScrollSave();
     this.disconnectObserver();
   }
 
+  private flushPendingScrollSave(): void {
+    if (this.scrollPersistTimer !== null) {
+      clearTimeout(this.scrollPersistTimer);
+      this.scrollPersistTimer = null;
+    }
+    if (this.pendingScrollPct !== null && this.activeScrollSlug) {
+      this.store.updateNoteProgress(this.activeScrollSlug, this.pendingScrollPct);
+      this.lastPersistedScrollPct = this.pendingScrollPct;
+      this.pendingScrollPct = null;
+    }
+  }
+
   private async loadNoteData(slug: string): Promise<void> {
+    this.flushPendingScrollSave();
     const seq = ++this.loadSeq;
+    this.activeScrollSlug = slug;
+    this.lastPersistedScrollPct = -1;
     this.loading.set(true);
     this.error.set(null);
     this.completeStatusMsg.set('');
@@ -153,6 +173,7 @@ export class NotePage implements OnDestroy {
       const savedPct = this.store.getSavedScrollPct(slug);
       this.resumePromptPct.set(savedPct > 8 && savedPct < 95 ? savedPct : 0);
       this.store.updateNoteProgress(slug, savedPct);
+      this.lastPersistedScrollPct = savedPct;
 
       if (detail.meta.exampleIds.length > 0) {
         Promise.all(detail.meta.exampleIds.map((exSlug) => this.content.loadExample(exSlug)))
@@ -191,9 +212,23 @@ export class NotePage implements OnDestroy {
       const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
       this.scrollRatio.set(ratio);
       const pct = Math.round(ratio * 100);
-      if (pct > 0) {
-        this.store.updateNoteProgress(this.slug(), pct);
+      if (pct <= 0) return;
+
+      const currentSlug = this.slug();
+      this.activeScrollSlug = currentSlug;
+      this.pendingScrollPct = pct;
+
+      if (this.lastPersistedScrollPct < 0 || Math.abs(pct - this.lastPersistedScrollPct) >= 5) {
+        this.flushPendingScrollSave();
+        return;
       }
+
+      if (this.scrollPersistTimer !== null) {
+        clearTimeout(this.scrollPersistTimer);
+      }
+      this.scrollPersistTimer = setTimeout(() => {
+        this.flushPendingScrollSave();
+      }, 300);
     });
   }
 

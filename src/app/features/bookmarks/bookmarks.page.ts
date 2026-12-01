@@ -34,8 +34,11 @@ export class BookmarksPage implements OnInit {
   readonly activeTab = signal<BookmarkTab>('notes');
   readonly questions = signal<InterviewQuestion[]>([]);
   readonly examples = signal<JavaExample[]>([]);
-  readonly loadingExtras = signal<boolean>(true);
+  readonly loadingQuestions = signal<boolean>(false);
+  readonly loadingExamples = signal<boolean>(false);
   readonly expandedQIds = signal<Record<string, boolean>>({});
+  private questionsLoaded = false;
+  private examplesLoaded = false;
 
   readonly bookmarkedNotes = computed<NoteMeta[]>(() => {
     const manifest = this.content.manifest();
@@ -68,12 +71,52 @@ export class BookmarksPage implements OnInit {
   }
 
   ngOnInit(): void {
-    Promise.all([
-      this.content.loadQuestions().then((qs) => this.questions.set(qs)),
-      this.content.loadExamples().then((exs) => this.examples.set(exs)),
-    ])
+    const hasWeakOrStarred =
+      this.store.starredQuestions().length > 0 ||
+      Object.values(this.store.flashcardRatings()).some(
+        (r) => r.rating === 'missed' || r.rating === 'unsure'
+      );
+    if (hasWeakOrStarred) {
+      this.ensureQuestionsLoaded();
+    }
+    if (this.store.pinnedExamples().length > 0) {
+      this.ensureExamplesLoaded();
+    }
+  }
+
+  selectTab(tab: BookmarkTab): void {
+    this.activeTab.set(tab);
+    if (tab === 'questions') {
+      this.ensureQuestionsLoaded();
+    } else if (tab === 'examples') {
+      this.ensureExamplesLoaded();
+    }
+  }
+
+  private ensureQuestionsLoaded(): void {
+    if (this.questionsLoaded || this.loadingQuestions()) return;
+    this.loadingQuestions.set(true);
+    this.content
+      .loadQuestions()
+      .then((qs) => {
+        this.questions.set(qs);
+        this.questionsLoaded = true;
+      })
       .catch(() => undefined)
-      .finally(() => this.loadingExtras.set(false));
+      .finally(() => this.loadingQuestions.set(false));
+  }
+
+  private ensureExamplesLoaded(): void {
+    if (this.examplesLoaded || this.loadingExamples()) return;
+    this.loadingExamples.set(true);
+    this.content
+      .loadExamples()
+      .then((exs) => {
+        this.examples.set(exs);
+        this.examplesLoaded = true;
+      })
+      .catch(() => undefined)
+      .finally(() => this.loadingExamples.set(false));
   }
 
   toggleExpandQuestion(id: string): void {
