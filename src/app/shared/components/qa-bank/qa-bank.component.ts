@@ -187,7 +187,9 @@ type QaLayer = 'spoken' | 'deep' | 'followup';
         padding: 0;
       }
       .qa-card__star[aria-pressed="true"] {
-        color: var(--color-accent);
+        background: var(--color-accent-soft);
+        border-color: var(--color-accent);
+        color: var(--color-accent-soft-ink);
       }
       .qa-card__body {
         margin-top: var(--space-sm);

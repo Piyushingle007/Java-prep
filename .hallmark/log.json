@@ -1,5 +1,21 @@
 [
  {
+  "mode": "redesign",
+  "depth": "restyle",
+  "scope": "app",
+  "shape": "app screen",
+  "genre": "modern-minimal",
+  "theme": "furrow",
+  "axes": "light+dark/grotesk-sans/warm-tangerine",
+  "nav": "280px sticky module rail + compact sticky top bar",
+  "signature": "3-column note workbench on warm paper with moulded 6px controls and 8px notebook revision sheets",
+  "waived": [
+   "49b"
+  ],
+  "prompt": "Restyle Core Java Interview Studio to Hallmark Furrow theme on branch theme/furrow",
+  "date": "2026-12-01"
+ },
+ {
   "mode": "build",
   "scope": "app",
   "shape": "app screen",

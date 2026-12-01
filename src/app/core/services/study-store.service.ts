@@ -587,9 +587,9 @@ export class StudyStoreService {
     },
     activate = true
   ): CustomHexTheme {
-    const primaryHex = normalizeHex(input.primaryHex) ?? '#f3f7f7';
-    const secondaryHex = normalizeHex(input.secondaryHex) ?? '#fcfefe';
-    const accentHex = normalizeHex(input.accentHex) ?? '#0f6d6a';
+    const primaryHex = normalizeHex(input.primaryHex) ?? '#f4f0e7';
+    const secondaryHex = normalizeHex(input.secondaryHex) ?? '#fefdf9';
+    const accentHex = normalizeHex(input.accentHex) ?? '#ec7728';
     const cleanName = input.name.trim().slice(0, 48) || 'Custom Theme';
     const now = Date.now();
     const id =

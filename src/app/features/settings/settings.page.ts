@@ -51,7 +51,7 @@ export class SettingsPage {
   ];
 
   readonly accentPalettes: readonly { id: AccentPaletteId; label: string }[] = [
-    { id: 'teal', label: 'Studio Teal' },
+    { id: 'teal', label: 'Furrow Manila' },
     { id: 'indigo', label: 'Staff Indigo' },
     { id: 'cobalt', label: 'JDK Cobalt' },
     { id: 'emerald', label: 'Runtime Emerald' },
@@ -63,10 +63,10 @@ export class SettingsPage {
 
   // Custom 60-30-10 hex theme builder state
   readonly editingThemeId = signal<string | null>(null);
-  readonly themeNameInput = signal<string>('My Studio Theme');
-  readonly primaryHexInput = signal<string>('#f3f7f7');
-  readonly secondaryHexInput = signal<string>('#fcfefe');
-  readonly accentHexInput = signal<string>('#0f6d6a');
+  readonly themeNameInput = signal<string>('My Furrow Theme');
+  readonly primaryHexInput = signal<string>('#f4f0e7');
+  readonly secondaryHexInput = signal<string>('#fefdf9');
+  readonly accentHexInput = signal<string>('#ec7728');
   readonly themeFormError = signal<string | null>(null);
 
   readonly normalizedPrimary = computed(() => normalizeHex(this.primaryHexInput()));
@@ -75,9 +75,9 @@ export class SettingsPage {
 
   readonly previewDerived = computed(() =>
     deriveThemeTokens({
-      primaryHex: this.normalizedPrimary() ?? '#f3f7f7',
-      secondaryHex: this.normalizedSecondary() ?? '#fcfefe',
-      accentHex: this.normalizedAccent() ?? '#0f6d6a',
+      primaryHex: this.normalizedPrimary() ?? '#f4f0e7',
+      secondaryHex: this.normalizedSecondary() ?? '#fefdf9',
+      accentHex: this.normalizedAccent() ?? '#ec7728',
     })
   );
 
@@ -218,7 +218,7 @@ export class SettingsPage {
 
   resetBuilderFields(): void {
     this.loadPresetIntoBuilder(this.curatedPresets[0]);
-    this.themeNameInput.set('My Studio Theme');
+    this.themeNameInput.set('My Furrow Theme');
   }
 
   setFontSize(fontSize: FontSizeScale): void {

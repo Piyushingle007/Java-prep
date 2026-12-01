@@ -158,7 +158,10 @@
 
 @media (hover: hover) {
   .guide-card__link:hover .guide-card__title {
-    color: var(--color-accent);
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.16em;
   }
 }
 

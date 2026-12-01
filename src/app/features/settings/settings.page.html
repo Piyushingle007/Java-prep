@@ -215,7 +215,7 @@
               type="color"
               class="hex-picker"
               aria-label="Pick 60% base canvas color"
-              [value]="normalizedPrimary() ?? '#f3f7f7'"
+              [value]="normalizedPrimary() ?? '#f4f0e7'"
               (input)="onHexPickerChange('primary', $any($event.target).value)"
             />
           </span>
@@ -226,7 +226,7 @@
             maxlength="7"
             spellcheck="false"
             autocomplete="off"
-            placeholder="#f3f7f7"
+            placeholder="#f4f0e7"
             [value]="primaryHexInput()"
             [attr.aria-invalid]="!normalizedPrimary()"
             (input)="onHexTextChange('primary', $any($event.target).value)"
@@ -252,7 +252,7 @@
               type="color"
               class="hex-picker"
               aria-label="Pick 30% secondary surface color"
-              [value]="normalizedSecondary() ?? '#fcfefe'"
+              [value]="normalizedSecondary() ?? '#fefdf9'"
               (input)="onHexPickerChange('secondary', $any($event.target).value)"
             />
           </span>
@@ -263,7 +263,7 @@
             maxlength="7"
             spellcheck="false"
             autocomplete="off"
-            placeholder="#fcfefe"
+            placeholder="#fefdf9"
             [value]="secondaryHexInput()"
             [attr.aria-invalid]="!normalizedSecondary()"
             (input)="onHexTextChange('secondary', $any($event.target).value)"
@@ -289,7 +289,7 @@
               type="color"
               class="hex-picker"
               aria-label="Pick 10% focal accent color"
-              [value]="normalizedAccent() ?? '#0f6d6a'"
+              [value]="normalizedAccent() ?? '#ec7728'"
               (input)="onHexPickerChange('accent', $any($event.target).value)"
             />
           </span>
@@ -300,7 +300,7 @@
             maxlength="7"
             spellcheck="false"
             autocomplete="off"
-            placeholder="#0f6d6a"
+            placeholder="#ec7728"
             [value]="accentHexInput()"
             [attr.aria-invalid]="!normalizedAccent()"
             (input)="onHexTextChange('accent', $any($event.target).value)"

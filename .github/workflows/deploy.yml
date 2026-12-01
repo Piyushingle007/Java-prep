@@ -2,7 +2,7 @@ name: Deploy Core Java Interview Studio
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, theme/furrow]
   workflow_dispatch:
 
 permissions:

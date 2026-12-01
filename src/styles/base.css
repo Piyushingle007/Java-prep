@@ -23,7 +23,7 @@ body {
   font-size: var(--text-md);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  caret-color: var(--color-accent);
+  caret-color: var(--color-ink);
 }
 
 ::selection {
@@ -102,6 +102,11 @@ textarea {
   color: inherit;
 }
 
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-accent);
+}
+
 .num,
 .figure,
 td.num {
@@ -136,7 +141,7 @@ td.num {
   top: var(--space-md);
 }
 
-/* Interactive controls: all 8 states */
+/* Interactive controls: all 8 states (Furrow moulded 6px keys) */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -150,12 +155,13 @@ td.num {
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   position: relative;
+  box-shadow: inset 0 1px 0 var(--color-sheet, var(--color-paper-2)), 0 1px 1px var(--color-rule);
   transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
 }
 
@@ -205,19 +211,21 @@ td.num {
 .btn--primary {
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  border-color: var(--color-accent);
+  border-color: color-mix(in oklab, var(--color-accent) 78%, var(--color-ink));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-sheet, var(--color-paper-2)) 32%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--color-ink) 10%, transparent);
 }
 
 @media (hover: hover) {
   .btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
     background: var(--color-accent-hover);
-    border-color: var(--color-accent-hover);
+    border-color: color-mix(in oklab, var(--color-accent-hover) 78%, var(--color-ink));
   }
 }
 
 .btn--quiet {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   color: var(--color-ink-2);
 }
 

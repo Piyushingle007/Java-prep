@@ -53,6 +53,13 @@ export const CUSTOM_THEME_VAR_NAMES = [
 
 export const CURATED_60_30_10_PRESETS: readonly CuratedHexPreset[] = [
   {
+    id: 'furrow-manila',
+    name: 'Furrow Manila',
+    primaryHex: '#f4f0e7',
+    secondaryHex: '#fefdf9',
+    accentHex: '#ec7728',
+  },
+  {
     id: 'nordic-mist',
     name: 'Nordic Mist',
     primaryHex: '#f3f7f7',
@@ -168,9 +175,9 @@ function pickReadableInk(
  * WCAG legibility across text, surface steps, code wells, and heatmap scales.
  */
 export function deriveThemeTokens(triad: CustomHexTriad): DerivedThemeResult {
-  const primaryHex = normalizeHex(triad.primaryHex) ?? '#f3f7f7';
-  const secondaryHex = normalizeHex(triad.secondaryHex) ?? '#fcfefe';
-  const accentHex = normalizeHex(triad.accentHex) ?? '#0f6d6a';
+  const primaryHex = normalizeHex(triad.primaryHex) ?? '#f4f0e7';
+  const secondaryHex = normalizeHex(triad.secondaryHex) ?? '#fefdf9';
+  const accentHex = normalizeHex(triad.accentHex) ?? '#ec7728';
 
   const weightedLum =
     relativeLuminance(primaryHex) * 0.67 + relativeLuminance(secondaryHex) * 0.33;

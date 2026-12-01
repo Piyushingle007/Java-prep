@@ -118,8 +118,8 @@
 }
 
 .day-label {
-  font-weight: 700;
-  color: var(--color-accent);
+  font-weight: 600;
+  color: var(--color-green, var(--color-success));
   flex-shrink: 0;
 }
 

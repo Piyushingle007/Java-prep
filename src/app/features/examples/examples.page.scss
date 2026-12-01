@@ -151,6 +151,9 @@
 
 @media (hover: hover) {
   .ex-card__link:hover .ex-card__title {
-    color: var(--color-accent);
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.16em;
   }
 }
